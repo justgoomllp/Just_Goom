@@ -56,4 +56,48 @@ class Offer extends Model
             && $this->start_date->startOfDay()->lte($today)
             && $this->end_date->startOfDay()->gte($today);
     }
+
+    public function daysRemaining(): int
+    {
+        if (! $this->end_date) {
+            return 0;
+        }
+
+        $today = now()->startOfDay();
+        $ends = $this->end_date->copy()->startOfDay();
+
+        return $today->greaterThan($ends) ? 0 : (int) $today->diffInDays($ends);
+    }
+
+    public function validityLabel(): string
+    {
+        if (! $this->start_date || ! $this->end_date) {
+            return '';
+        }
+
+        if ($this->start_date->isSameDay($this->end_date)) {
+            return $this->end_date->format('M j, Y');
+        }
+
+        if ($this->start_date->isSameYear($this->end_date)) {
+            return $this->start_date->format('M j').' – '.$this->end_date->format('M j, Y');
+        }
+
+        return $this->start_date->format('M j, Y').' – '.$this->end_date->format('M j, Y');
+    }
+
+    public function remainingLabel(): string
+    {
+        $days = $this->daysRemaining();
+
+        if ($days === 0) {
+            return 'Ends today';
+        }
+
+        if ($days === 1) {
+            return '1 day left';
+        }
+
+        return $days.' days left';
+    }
 }

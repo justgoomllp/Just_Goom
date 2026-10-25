@@ -144,11 +144,13 @@ class PublicProfileController extends Controller
         try {
             $inquiryService->createForProfile($user, [
                 'sender_name' => $request->validated('name'),
-                'sender_company' => $request->validated('company_name'),
+                'sender_company' => null,
                 'sender_email' => $request->validated('email'),
                 'sender_phone' => $request->validated('phone'),
                 'subject' => $request->validated('subject'),
                 'message' => $request->validated('message'),
+                'item_type' => $request->validated('item_type'),
+                'item_name' => $request->validated('item_name'),
             ]);
         } catch (ValidationException $e) {
             if ($request->expectsJson()) {

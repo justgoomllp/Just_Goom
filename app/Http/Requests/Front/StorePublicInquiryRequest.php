@@ -16,11 +16,12 @@ class StorePublicInquiryRequest extends FormRequest
     {
         $this->merge([
             'name' => trim((string) $this->input('name', '')),
-            'company_name' => trim((string) $this->input('company_name', '')),
             'email' => strtolower(trim((string) $this->input('email', ''))),
             'phone' => preg_replace('/\D+/', '', (string) $this->input('phone', '')),
             'subject' => trim((string) $this->input('subject', '')),
             'message' => trim(strip_tags((string) $this->input('message', ''))),
+            'item_type' => trim((string) $this->input('item_type', '')) ?: null,
+            'item_name' => trim(strip_tags((string) $this->input('item_name', ''))) ?: null,
         ]);
     }
 
@@ -28,12 +29,13 @@ class StorePublicInquiryRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'min:2', 'max:100', SafeText::personRule()],
-            'company_name' => ['required', 'string', 'min:2', 'max:150', SafeText::titleRule()],
             'email' => ['required', 'email:rfc,filter', 'max:191'],
             'phone' => ['required', 'digits:10'],
             'subject' => ['required', 'string', 'min:3', 'max:150', SafeText::titleRule()],
             'message' => ['required', 'string', 'min:10', 'max:2000'],
             'website' => ['nullable', 'string', 'max:200'],
+            'item_type' => ['nullable', 'in:general,service,product'],
+            'item_name' => ['nullable', 'string', 'max:150'],
         ];
     }
 
@@ -43,9 +45,6 @@ class StorePublicInquiryRequest extends FormRequest
             'name.required' => 'Full name is required.',
             'name.min' => 'Full name must be at least 2 characters.',
             'name.regex' => SafeText::personMessage('Full name'),
-            'company_name.required' => 'Company name is required.',
-            'company_name.min' => 'Company name must be at least 2 characters.',
-            'company_name.regex' => SafeText::titleMessage('Company name'),
             'email.required' => 'Email address is required.',
             'email.email' => 'Enter a valid email address.',
             'email.max' => 'Email address must not exceed 191 characters.',
@@ -64,7 +63,6 @@ class StorePublicInquiryRequest extends FormRequest
     {
         return [
             'name' => 'full name',
-            'company_name' => 'company name',
             'email' => 'email address',
             'phone' => 'phone number',
         ];

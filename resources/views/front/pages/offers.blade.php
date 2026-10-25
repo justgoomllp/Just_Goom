@@ -70,7 +70,11 @@
           <div class="offer-promo-media">
             <img class="offer-promo-bg" src="{{ $image }}" alt="" loading="lazy" aria-hidden="true">
             <div class="offer-promo-overlay" aria-hidden="true"></div>
-            @include('front.partials.offer-festive', ['title' => $offer->title])
+            @include('front.partials.offer-festive', [
+              'title' => $offer->title,
+              'daysLeft' => $offer->daysRemaining(),
+              'endsOn' => $offer->end_date?->format('M j, Y') ?: '',
+            ])
             <span class="offer-promo-ad offer-promo-plan is-{{ $planSlug }}">{{ $planName }}</span>
           </div>
           <div class="offer-promo-content">
@@ -90,6 +94,11 @@
               @if($titleLast !== '')<em>{{ $titleLast }}</em>@else{{ \Illuminate\Support\Str::limit($offer->title, 55) }}@endif
             </h3>
             <p class="offer-promo-tagline" title="{{ $companyTagLine }}">{{ \Illuminate\Support\Str::limit(strip_tags($offer->description ?: $companyTagLine), 80) }}</p>
+            <p class="offer-promo-time">
+              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+              <span>{{ $offer->validityLabel() }}</span>
+              <em>{{ $offer->remainingLabel() }}</em>
+            </p>
             <div class="offer-promo-actions">
               <span class="offer-promo-btn">VIEW OFFER</span>
             </div>

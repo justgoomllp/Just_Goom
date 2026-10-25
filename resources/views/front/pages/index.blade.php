@@ -304,12 +304,16 @@
             'company' => $companyName,
             'plan' => $planName,
             'plan_slug' => strtolower(preg_replace('/[^a-z0-9]+/i', '', $planName)) ?: 'free',
+            'days_left' => $offer->daysRemaining(),
+            'ends_on' => $offer->end_date?->format('M j, Y') ?: '',
+            'validity' => $offer->validityLabel(),
+            'remaining' => $offer->remainingLabel(),
           ];
         })->values();
       @endphp
 
       @if($offerCards->isNotEmpty())
-      <div class="offers-promo-carousel" id="offersCarousel">
+      <div class="offers-promo-carousel{{ $offerCards->count() <= 1 ? ' is-single' : '' }}" id="offersCarousel">
         <button type="button" class="offers-promo-nav prev" aria-label="Previous offer">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
@@ -319,7 +323,11 @@
             <div class="offer-promo-media">
               <img class="offer-promo-bg" src="{{ $offer['image'] }}" alt="" loading="lazy" aria-hidden="true">
               <div class="offer-promo-overlay" aria-hidden="true"></div>
-              @include('front.partials.offer-festive', ['title' => $offer['title']])
+              @include('front.partials.offer-festive', [
+                'title' => $offer['title'],
+                'daysLeft' => $offer['days_left'],
+                'endsOn' => $offer['ends_on'],
+              ])
               <span class="offer-promo-ad offer-promo-plan is-{{ $offer['plan_slug'] }}">{{ $offer['plan'] }}</span>
             </div>
             <div class="offer-promo-content">
@@ -339,6 +347,13 @@
                 @if($titleLast !== '')<em>{{ $titleLast }}</em>@else{{ \Illuminate\Support\Str::limit($offer['title'], 55) }}@endif
               </h3>
               <p class="offer-promo-tagline" title="{{ $offer['tagline'] }}">{{ \Illuminate\Support\Str::limit($offer['tagline'], 80) }}</p>
+              @if($offer['validity'] !== '')
+                <p class="offer-promo-time">
+                  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+                  <span>{{ $offer['validity'] }}</span>
+                  <em>{{ $offer['remaining'] }}</em>
+                </p>
+              @endif
               <div class="offer-promo-actions">
                 <span class="offer-promo-btn">VIEW OFFER</span>
               </div>
@@ -709,7 +724,7 @@
 <script src="{{ asset('front/assets/js/categories-data.js') }}"></script>
 <script src="{{ asset('front/assets/js/categories-render.js') }}"></script>
 <script src="{{ asset('front/assets/js/company-profiles.js') }}"></script>
-<script src="{{ asset('front/assets/js/home.js') }}"></script>
+<script src="{{ asset('front/assets/js/home.js') }}?v=2"></script>
 <script src="{{ asset('front/assets/js/location-selector.js') }}"></script>
 <script>
     document.querySelectorAll('.b2b-search-tabs button').forEach(function(btn) {

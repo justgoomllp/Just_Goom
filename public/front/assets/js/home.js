@@ -193,10 +193,15 @@ function initHomeScrollReveal() {
       reveal(entry.target);
       observer.unobserve(entry.target);
     });
-  }, { threshold: 0.16, rootMargin: '0px 0px -8% 0px' });
+  }, { threshold: 0.01, rootMargin: '80px 0px 80px 0px' });
 
   sections.forEach(function(section) {
     observer.observe(section);
+    var rect = section.getBoundingClientRect();
+    if (rect.top < window.innerHeight && rect.bottom > 0) {
+      reveal(section);
+      observer.unobserve(section);
+    }
   });
 
   ['homeSectorsGrid', 'homeCompanyGrid'].forEach(function(id) {
