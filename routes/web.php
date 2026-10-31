@@ -9,9 +9,11 @@ use App\Http\Controllers\CompanyProfileDocumentController;
 use App\Http\Controllers\Front\AgentPortalController;
 use App\Http\Controllers\Front\ArticleController;
 use App\Http\Controllers\Front\AuditLogController;
+use App\Http\Controllers\Front\Auth\ForgotPasswordController;
 use App\Http\Controllers\Front\Auth\LoginController as FrontLoginController;
 use App\Http\Controllers\Front\Auth\RegisterController;
 use App\Http\Controllers\Front\Auth\ResendVerificationController;
+use App\Http\Controllers\Front\Auth\ResetPasswordController;
 use App\Http\Controllers\Front\Auth\VerifyEmailController;
 use App\Http\Controllers\Front\BusinessActivityController;
 use App\Http\Controllers\Front\CategoryController as FrontCategoryController;
@@ -49,6 +51,14 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [FrontLoginController::class, 'login'])->name('front.login.submit');
     Route::get('/register', [RegisterController::class, 'show'])->name('front.register');
     Route::post('/register', [RegisterController::class, 'store'])->name('front.register.submit');
+    Route::get('/forgot-password', [ForgotPasswordController::class, 'show'])->name('front.password.request');
+    Route::post('/forgot-password', [ForgotPasswordController::class, 'send'])
+        ->middleware('throttle:6,1')
+        ->name('front.password.email');
+    Route::get('/reset-password/{token}', [ResetPasswordController::class, 'show'])->name('front.password.reset');
+    Route::post('/reset-password', [ResetPasswordController::class, 'update'])
+        ->middleware('throttle:6,1')
+        ->name('front.password.update');
 });
 
 Route::post('/email/verification-notification', ResendVerificationController::class)

@@ -31,6 +31,11 @@
             <p>{{ session('info') ?: session('success') }}</p>
           </div>
         @endif
+        @if (session('error'))
+          <div class="auth-alert-error">
+            <p>{{ session('error') }}</p>
+          </div>
+        @endif
         @if ($errors->any() && ! $errors->has('login') && ! $errors->has('email') && ! $errors->has('password'))
           <div class="auth-alert-error">
             @foreach ($errors->all() as $error)
@@ -52,7 +57,7 @@
           </div>
           <div class="auth-options">
             <label><input type="checkbox" name="remember" value="1"> Remember me</label>
-            <a href="#">Forgot password?</a>
+            <a href="{{ route('front.password.request') }}">Forgot password?</a>
           </div>
           <button type="submit" class="btn btn-primary btn-block btn-lg">Login</button>
         </form>

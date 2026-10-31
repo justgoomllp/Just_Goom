@@ -20,7 +20,16 @@ class RedirectIfAuthenticated
 
             $user = Auth::guard($guard)->user();
 
-            if ($request->routeIs('front.login', 'front.login.submit', 'front.register', 'front.register.submit')) {
+            if ($request->routeIs(
+                'front.login',
+                'front.login.submit',
+                'front.register',
+                'front.register.submit',
+                'front.password.request',
+                'front.password.email',
+                'front.password.reset',
+                'front.password.update'
+            )) {
                 if ($user->isAdmin()) {
                     return $next($request);
                 }
