@@ -81,6 +81,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'status',
         'referral_code',
         'referred_by_id',
+        'agent_assigned_at',
+        'profile_last_filled_at',
         'email_verified_at',
     ];
 
@@ -101,6 +103,8 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'agent_assigned_at' => 'datetime',
+        'profile_last_filled_at' => 'datetime',
         'status' => 'integer',
     ];
 
@@ -168,6 +172,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function referrals(): HasMany
     {
         return $this->hasMany(self::class, 'referred_by_id');
+    }
+
+    public function assignmentLogs(): HasMany
+    {
+        return $this->hasMany(AgentAssignmentLog::class, 'customer_id');
     }
 
     public function commissionRates(): HasMany

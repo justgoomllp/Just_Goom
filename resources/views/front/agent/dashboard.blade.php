@@ -77,7 +77,7 @@
       <span class="user-stat-icon">🔓</span>
       <div class="user-stat-info">
         <h3>{{ $open_profiles }}</h3>
-        <span>Open profiles</span>
+        <span>Assign profiles</span>
       </div>
     </a>
     <a href="{{ route('front.agent.earnings') }}" class="user-stat-card red">

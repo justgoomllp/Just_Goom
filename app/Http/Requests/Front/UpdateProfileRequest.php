@@ -22,7 +22,7 @@ class UpdateProfileRequest extends FormRequest
             'tagline' => $this->filled('tagline') ? trim((string) $this->input('tagline')) : null,
             'business_desc' => trim((string) $this->input('business_desc', '')),
             'phone' => preg_replace('/\D+/', '', (string) $this->input('phone', '')),
-            'email' => strtolower(trim((string) $this->input('email', ''))),
+            'email' => strtolower(trim((string) ($this->user()?->email ?? ''))),
             'address' => $this->filled('address') ? trim((string) $this->input('address')) : null,
             'country' => trim((string) $this->input('country', '')),
             'state' => trim((string) $this->input('state', '')),

@@ -17,7 +17,7 @@
     <div class="user-nav-heading">Overview</div>
     <a href="{{ route('front.agent.dashboard') }}" class="user-nav-link{{ request()->routeIs('front.agent.dashboard') ? ' active' : '' }}"><span class="nav-icon">📊</span>Dashboard</a>
     <a href="{{ route('front.agent.customers') }}" class="user-nav-link{{ request()->routeIs('front.agent.customers', 'front.agent.customers.show') ? ' active' : '' }}"><span class="nav-icon">👥</span>Customers</a>
-    <a href="{{ route('front.agent.open-profiles') }}" class="user-nav-link{{ request()->routeIs('front.agent.open-profiles') ? ' active' : '' }}"><span class="nav-icon">🔓</span>Open profiles</a>
+    <a href="{{ route('front.agent.open-profiles') }}" class="user-nav-link{{ request()->routeIs('front.agent.open-profiles') ? ' active' : '' }}"><span class="nav-icon">🔓</span>Assign profiles</a>
     <a href="{{ route('front.agent.earnings') }}" class="user-nav-link{{ request()->routeIs('front.agent.earnings', 'front.agent.tracking.show') ? ' active' : '' }}"><span class="nav-icon">💰</span>Earnings</a>
   </div>
   <div class="user-nav-section">

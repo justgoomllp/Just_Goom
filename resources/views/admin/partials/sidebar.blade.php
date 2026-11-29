@@ -46,7 +46,7 @@
         </li>
         @endif
 
-        @if (!empty($adminModules['users']) || !empty($adminModules['commission']) || !empty($adminModules['notifications']) || !empty($adminModules['settings']))
+        @if (!empty($adminModules['users']) || !empty($adminModules['assign-users']) || !empty($adminModules['report-center']) || !empty($adminModules['commission']) || !empty($adminModules['notifications']) || !empty($adminModules['settings']))
         <li class="nav-item sidebar-category">
             <p>Components</p>
         </li>
@@ -56,6 +56,22 @@
             <a class="nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">
                 <i class="mdi mdi-account-circle-outline menu-icon"></i>
                 <span class="menu-title">Users</span>
+            </a>
+        </li>
+        @endif
+        @if (!empty($adminModules['assign-users']))
+        <li class="nav-item {{ request()->routeIs('admin.assign-users.*') ? 'active' : '' }}">
+            <a class="nav-link {{ request()->routeIs('admin.assign-users.*') ? 'active' : '' }}" href="{{ route('admin.assign-users.index') }}">
+                <i class="mdi mdi-account-switch menu-icon"></i>
+                <span class="menu-title">Assign Users</span>
+            </a>
+        </li>
+        @endif
+        @if (!empty($adminModules['report-center']))
+        <li class="nav-item {{ request()->routeIs('admin.report-center.*') ? 'active' : '' }}">
+            <a class="nav-link {{ request()->routeIs('admin.report-center.*') ? 'active' : '' }}" href="{{ route('admin.report-center.index') }}">
+                <i class="mdi mdi-chart-bar menu-icon"></i>
+                <span class="menu-title">Report Center</span>
             </a>
         </li>
         @endif

@@ -193,7 +193,8 @@
 
             <div class="user-form-group" data-field="email">
               <label>Email *</label>
-              <input type="email" name="email" class="user-form-control @error('email') is-invalid @enderror" value="{{ old('email', $profile->email ?? $user->email) }}" maxlength="191">
+              <input type="email" class="user-form-control" value="{{ $user->email }}" maxlength="191" readonly disabled>
+              <input type="hidden" name="email" value="{{ $user->email }}">
               <small class="user-field-error">@error('email'){{ $message }}@enderror</small>
             </div>
             <div class="user-form-group" data-field="phone">

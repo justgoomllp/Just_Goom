@@ -134,14 +134,20 @@ class AgentProfileTaskService
 
     public function approve(User $agent, User $customer): AgentProfileTask
     {
-        $task = $this->ensureForCustomer($customer);
+        if ($customer->type !== 'user' || ! $agent->isAgent() || ! $agent->isActiveAccount()) {
+            throw new RuntimeException('This profile cannot be assigned.');
+        }
+
+        $this->seedOpenTaskForUnassignedCustomer($customer);
+
+        $task = $customer->fresh()->profileTask ?: $this->ensureForCustomer($customer);
         if (! $task) {
-            throw new RuntimeException('This profile is not in the Open list.');
+            throw new RuntimeException('This profile is not in the Assign list.');
         }
 
         $task = $this->refresh($task);
 
-        $locked = DB::transaction(function () use ($task, $agent) {
+        $locked = DB::transaction(function () use ($task, $agent, $customer) {
             $row = AgentProfileTask::query()
                 ->whereKey($task->id)
                 ->where('status', AgentProfileTask::STATUS_OPEN)
@@ -149,20 +155,30 @@ class AgentProfileTaskService
                 ->first();
 
             if (! $row) {
-                throw new RuntimeException('This profile is no longer Open. Another agent may have locked it.');
+                throw new RuntimeException('This profile is no longer available. Another agent may have assigned it.');
             }
+
+            $sourceId = (int) $row->source_agent_id > 0
+                ? (int) $row->source_agent_id
+                : (int) $agent->id;
 
             $row->update([
                 'status' => AgentProfileTask::STATUS_LOCKED,
+                'source_agent_id' => $sourceId,
                 'assigned_agent_id' => $agent->id,
                 'locked_at' => now(),
+            ]);
+
+            $customer->update([
+                'referred_by_id' => $agent->id,
+                'agent_assigned_at' => now(),
             ]);
 
             return $row->fresh();
         });
 
-        AuditLog::recordAgentSwitch(AuditLog::ACTION_ACTED, $agent, $customer, [
-            'summary' => 'Approved Open profile — locked to this agent',
+        AuditLog::recordAgentSwitch(AuditLog::ACTION_ACTED, $agent, $customer->fresh(), [
+            'summary' => 'Assigned open profile — locked to this agent',
             'task_status' => AgentProfileTask::STATUS_LOCKED,
         ]);
 
@@ -172,6 +188,7 @@ class AgentProfileTaskService
     public function openProfiles(User $agent, int $perPage = 12): LengthAwarePaginator
     {
         $this->expireExclusive();
+        $this->seedOpenTasksForUnassignedCustomers();
 
         $paginator = AgentProfileTask::query()
             ->with(['customer.companyProfile', 'sourceAgent'])
@@ -188,6 +205,7 @@ class AgentProfileTaskService
                 $customer->setAttribute('profile_level', $completion['level']);
             }
             $task->setAttribute('can_approve', $task->canApprove($agent));
+            $task->setAttribute('can_switch', $task->canSwitch($agent));
 
             return $task;
         });
@@ -198,18 +216,106 @@ class AgentProfileTaskService
     public function openCount(): int
     {
         $this->expireExclusive();
+        $this->seedOpenTasksForUnassignedCustomers();
 
         return AgentProfileTask::query()
             ->where('status', AgentProfileTask::STATUS_OPEN)
             ->count();
     }
 
+    /**
+     * Put never-assigned customers into the Assign profiles pool.
+     */
+    private function seedOpenTasksForUnassignedCustomers(): void
+    {
+        User::query()
+            ->where('type', 'user')
+            ->whereNull('referred_by_id')
+            ->whereDoesntHave('profileTask')
+            ->orderBy('id')
+            ->chunkById(100, function ($customers) {
+                foreach ($customers as $customer) {
+                    $this->seedOpenTaskForUnassignedCustomer($customer);
+                }
+            });
+    }
+
+    private function seedOpenTaskForUnassignedCustomer(User $customer): void
+    {
+        if ($customer->type !== 'user' || $customer->referred_by_id) {
+            return;
+        }
+
+        AgentProfileTask::query()->firstOrCreate(
+            ['customer_id' => $customer->id],
+            [
+                'source_agent_id' => 0,
+                'assigned_agent_id' => null,
+                'status' => AgentProfileTask::STATUS_OPEN,
+                'opened_at' => now(),
+            ]
+        );
+    }
+
+    /**
+     * Keep profile-task ownership in sync after an admin reassigns referred_by_id.
+     */
+    public function syncAssignment(User $customer, User $agent): ?AgentProfileTask
+    {
+        if ($customer->type !== 'user' || ! $agent->isAgent()) {
+            return null;
+        }
+
+        $task = AgentProfileTask::query()->firstOrNew(['customer_id' => $customer->id]);
+
+        if (! $task->exists) {
+            $task->fill([
+                'source_agent_id' => $agent->id,
+                'assigned_agent_id' => $agent->id,
+                'status' => AgentProfileTask::STATUS_EXCLUSIVE,
+                'exclusive_until' => ($customer->created_at ?? now())->copy()->addHours(AgentProfileTask::EXCLUSIVE_HOURS),
+            ])->save();
+
+            return $task->fresh();
+        }
+
+        $updates = ['source_agent_id' => $agent->id];
+
+        if ($task->status === AgentProfileTask::STATUS_GREEN) {
+            $task->update($updates);
+
+            return $task->fresh();
+        }
+
+        $updates['assigned_agent_id'] = $agent->id;
+
+        if ($task->status === AgentProfileTask::STATUS_OPEN) {
+            $updates['status'] = AgentProfileTask::STATUS_EXCLUSIVE;
+            $updates['exclusive_until'] = now()->addHours(AgentProfileTask::EXCLUSIVE_HOURS);
+            $updates['opened_at'] = null;
+            $updates['declined_at'] = null;
+        }
+
+        $task->update($updates);
+
+        return $task->fresh();
+    }
+
     public function agentCanAccessCustomer(User $agent, User $customer): bool
     {
-        $task = $this->ensureForCustomer($customer);
+        if ($customer->type !== 'user' || ! $agent->isAgent()) {
+            return false;
+        }
 
-        if ($task) {
-            return $task->canView($agent);
+        $this->seedOpenTaskForUnassignedCustomer($customer);
+        $task = $customer->fresh(['profileTask'])->profileTask ?: $this->ensureForCustomer($customer);
+
+        if ($task && $task->status === AgentProfileTask::STATUS_OPEN) {
+            return true;
+        }
+
+        if ($task && $task->canView($agent)) {
+            return true;
         }
 
         return (int) $customer->referred_by_id === (int) $agent->id;
@@ -217,8 +323,17 @@ class AgentProfileTaskService
 
     public function agentCanSwitch(User $agent, User $customer): bool
     {
-        $task = $this->ensureForCustomer($customer);
+        if ($customer->type !== 'user' || ! $agent->isAgent() || ! $agent->isActiveAccount()) {
+            return false;
+        }
 
-        return $task ? $task->canSwitch($agent) : (int) $customer->referred_by_id === (int) $agent->id;
+        $this->seedOpenTaskForUnassignedCustomer($customer);
+        $task = $customer->fresh(['profileTask'])->profileTask ?: $this->ensureForCustomer($customer);
+
+        if ($task) {
+            return $task->canSwitch($agent);
+        }
+
+        return (int) $customer->referred_by_id === (int) $agent->id;
     }
 }

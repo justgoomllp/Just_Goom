@@ -27,10 +27,17 @@
             <strong data-user-name>{{ $displayName }}</strong>
             <span>{{ $user?->email }}</span>
           </div>
-          <a href="{{ request()->routeIs('front.agent.*') ? route('front.agent.change-password') : route('front.users.profile') }}" class="user-header-dropdown-item" role="menuitem">
-            <span class="user-header-dropdown-icon" aria-hidden="true">👤</span>
-            {{ request()->routeIs('front.agent.*') ? 'Change Password' : 'My Profile' }}
-          </a>
+          @if(request()->routeIs('front.agent.*'))
+            <a href="{{ route('front.agent.change-password') }}" class="user-header-dropdown-item" role="menuitem">
+              <span class="user-header-dropdown-icon" aria-hidden="true">👤</span>
+              Change Password
+            </a>
+          @else
+            <a href="{{ route('front.users.profile') }}" class="user-header-dropdown-item" role="menuitem">
+              <span class="user-header-dropdown-icon" aria-hidden="true">👤</span>
+              My Profile
+            </a>
+          @endif
           @if(session()->has(\App\Services\Front\AgentPortalService::IMPERSONATOR_ID_KEY))
           <form method="POST" action="{{ route('front.agent.leave-customer') }}" class="user-header-dropdown-form">
             @csrf

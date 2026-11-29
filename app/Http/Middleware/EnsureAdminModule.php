@@ -25,6 +25,8 @@ class EnsureAdminModule
             'admin.sub-categories' => 'sub-categories',
             'admin.advertisements' => 'advertisements',
             'admin.users' => 'users',
+            'admin.assign-users' => 'assign-users',
+            'admin.report-center' => 'report-center',
             'admin.commission' => 'commission',
             'admin.notifications' => 'notifications',
         ];

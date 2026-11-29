@@ -52,7 +52,13 @@ class ProfileCompletionObserver
 
         $run = function () use ($userId) {
             $user = User::query()->find($userId);
-            if (! $user || ! $user->referred_by_id) {
+            if (! $user) {
+                return;
+            }
+
+            $user->forceFill(['profile_last_filled_at' => now()])->saveQuietly();
+
+            if (! $user->referred_by_id) {
                 return;
             }
 

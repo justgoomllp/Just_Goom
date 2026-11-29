@@ -99,7 +99,7 @@ class AgentPortalController extends Controller
 
         return redirect()
             ->route('front.agent.customers.show', $user)
-            ->with('success', 'Profile locked to your account. Complete it to Green to earn commission.');
+            ->with('success', 'Profile assigned to your account. Complete it to Green to earn commission.');
     }
 
     public function earnings(Request $request)

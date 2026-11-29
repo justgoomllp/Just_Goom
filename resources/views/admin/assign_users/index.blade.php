@@ -1,0 +1,586 @@
+@extends('admin.layouts.app')
+
+@section('title', 'Assign Users')
+@section('page-title', 'Assign Users')
+@section('page-subtitle', 'List customers and assign them to agents. Assignment locks at 80%+ profile fill.')
+@section('content')
+    <div class="row">
+        <div class="col-12 grid-margin stretch-card">
+            <div class="card">
+                <div class="card-body">
+                    <div id="assignUsersPageAlert" class="alert d-none" role="alert"></div>
+                    <p class="text-muted small mb-3">Assign is available only when customer profile fill is below <strong>80%</strong>. At 80% or more, the button is disabled.</p>
+
+                    <form class="admin-listing-filters" id="assignUsersFilters">
+                        <div class="row align-items-end">
+                            <div class="col-md-2">
+                                <label for="filter_status">Status</label>
+                                <select name="status" id="filter_status" class="form-control">
+                                    <option value="">All Status</option>
+                                    <option value="1">Active</option>
+                                    <option value="0">Inactive</option>
+                                    <option value="2">Blocked</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label for="filter_assignment">Assignment</label>
+                                <select name="assignment" id="filter_assignment" class="form-control">
+                                    <option value="">All</option>
+                                    <option value="unassigned">Unassigned</option>
+                                    <option value="assigned">Assigned</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label for="filter_agent_id">Agent</label>
+                                <select name="agent_id" id="filter_agent_id" class="form-control">
+                                    <option value="">All agents</option>
+                                    @foreach ($agents as $agent)
+                                        <option value="{{ $agent->id }}">{{ $agent->fullName() }} ({{ $agent->referral_code }})</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label for="filter_category_id">Category</label>
+                                <select name="category_id" id="filter_category_id" class="form-control">
+                                    <option value="">All categories</option>
+                                    @foreach ($categories as $category)
+                                        <option value="{{ $category->id }}">{{ $category->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            @include('admin.partials.listing-filter-actions', ['col' => 'col-12 col-md-auto'])
+                        </div>
+                    </form>
+
+                    <div class="assign-users-bulk-bar" id="assignUsersBulkBar">
+                        <div class="assign-users-bulk-bar__info">
+                            <strong id="assignUsersSelectionCount">0</strong>
+                            <span id="assignUsersSelectionHint">customers selected — assign them all to one agent</span>
+                        </div>
+                        <div class="assign-users-bulk-bar__actions">
+                            <button type="button" class="btn btn-light btn-sm" id="clearCustomerSelectionBtn" disabled>Clear</button>
+                            <button type="button" class="btn btn-info btn-sm" id="bulkAssignAgentBtn" disabled>
+                                <i class="mdi mdi-account-multiple-plus"></i>
+                                Assign Selected to Agent
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table id="assignUsersTable" class="table admin-datatable" style="width:100%">
+                            <thead>
+                                <tr>
+                                    <th>
+                                        <input type="checkbox" id="customersSelectAll" aria-label="Select all customers on this page" title="Select all on page">
+                                    </th>
+                                    <th>#</th>
+                                    <th>Customer Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Category</th>
+                                    <th>Profile</th>
+                                    <th>Assigned Agent</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="assignAgentModal" tabindex="-1" role="dialog" aria-labelledby="assignAgentTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="assignAgentTitle">Assign New Agent</h5>
+                    <button type="button" class="close js-assign-modal-close" data-bs-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <form id="assignAgentForm">
+                    @csrf
+                    <div class="modal-body">
+                        <p class="text-muted mb-3" id="assignAgentSubtitle">Select an agent to assign.</p>
+                        <div id="assignAgentAlert" class="alert d-none" role="alert"></div>
+                        <div class="form-group mb-3">
+                            <label for="assignAgentSearch">Search agents</label>
+                            <input type="search" id="assignAgentSearch" class="form-control" placeholder="Filter by name or unique code" autocomplete="off">
+                        </div>
+                        <div class="table-responsive assign-agent-list-wrap">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th style="width:40px;"></th>
+                                        <th>Agent Name</th>
+                                        <th>Unique Code</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="assignAgentBody">
+                                    <tr><td colspan="3" class="text-muted">Loading…</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light js-assign-modal-close" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="assignAgentConfirm" disabled>Confirm Assignment</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@endsection
+
+@push('styles')
+<style>
+    .assign-users-bulk-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin: 0 0 1rem;
+        padding: 0.85rem 1rem;
+        border: 1px solid #d9e6f2;
+        border-radius: 8px;
+        background: #f4f8fc;
+    }
+    .assign-users-bulk-bar.is-active {
+        border-color: #7eb6e0;
+        background: #e8f4fc;
+    }
+    .assign-users-bulk-bar__info {
+        color: #4b5c6b;
+        font-size: 0.925rem;
+    }
+    .assign-users-bulk-bar__info strong {
+        color: #1f6feb;
+        margin-right: 0.25rem;
+    }
+    .assign-users-bulk-bar__actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    #assignAgentModal .modal-content {
+        border: 0;
+        border-radius: 12px;
+        box-shadow: 0 16px 48px rgba(33, 37, 41, 0.18);
+    }
+    #assignAgentModal .assign-agent-list-wrap {
+        max-height: 320px;
+        overflow: auto;
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+    }
+    #assignAgentModal .assign-agent-list-wrap .table thead th {
+        position: sticky;
+        top: 0;
+        background: #f8f9fa;
+        z-index: 1;
+    }
+    #assignAgentModal .js-agent-row {
+        cursor: pointer;
+    }
+    #assignAgentModal .js-agent-row.is-selected {
+        background: rgba(0, 123, 255, 0.08);
+    }
+    #assignUsersTable .js-customer-select,
+    #customersSelectAll {
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+    }
+</style>
+@endpush
+
+@include('admin.partials.datatable-assets')
+
+@push('scripts')
+    <script>
+        var assignUsersTable = initAdminDataTable('#assignUsersTable', {
+            url: @json(route('admin.assign-users.datatable')),
+            filters: '#assignUsersFilters',
+            columns: [
+                { data: 'select', orderable: false, searchable: false, width: '36px', className: 'text-center' },
+                { data: 'DT_RowIndex', orderable: false, searchable: false, width: '50px' },
+                { data: 'name' },
+                { data: 'email' },
+                { data: 'phone' },
+                { data: 'category', orderable: false },
+                { data: 'profile', orderable: false, searchable: false, width: '80px' },
+                { data: 'assigned_agent', orderable: false },
+                { data: 'status', orderable: false, searchable: false, width: '100px' },
+                { data: 'action', orderable: false, searchable: false }
+            ]
+        });
+
+        (function () {
+            var modalEl = document.getElementById('assignAgentModal');
+            var form = document.getElementById('assignAgentForm');
+            var body = document.getElementById('assignAgentBody');
+            var title = document.getElementById('assignAgentTitle');
+            var subtitle = document.getElementById('assignAgentSubtitle');
+            var alertBox = document.getElementById('assignAgentAlert');
+            var pageAlert = document.getElementById('assignUsersPageAlert');
+            var confirmBtn = document.getElementById('assignAgentConfirm');
+            var searchInput = document.getElementById('assignAgentSearch');
+            var bulkBtn = document.getElementById('bulkAssignAgentBtn');
+            var clearBtn = document.getElementById('clearCustomerSelectionBtn');
+            var selectAll = document.getElementById('customersSelectAll');
+            var selectionHint = document.getElementById('assignUsersSelectionHint');
+            var selectionCount = document.getElementById('assignUsersSelectionCount');
+            var bulkBar = document.getElementById('assignUsersBulkBar');
+            var agentsUrl = @json(route('admin.assign-users.agents'));
+            var bulkAssignUrl = @json(route('admin.assign-users.bulk-assign'));
+            var tokenMeta = document.querySelector('meta[name="csrf-token"]');
+            var token = tokenMeta ? tokenMeta.getAttribute('content') : '';
+
+            var mode = 'single';
+            var assignUrl = '';
+            var selectedIds = {};
+            var agentsCache = null;
+            var selectedAgentId = null;
+            var currentAgentId = 0;
+
+            function showAlert(target, message, ok) {
+                target.textContent = message;
+                target.classList.remove('d-none', 'alert-success', 'alert-danger');
+                target.classList.add(ok ? 'alert-success' : 'alert-danger');
+            }
+
+            function hideAlert(target) {
+                target.classList.add('d-none');
+                target.textContent = '';
+            }
+
+            function modalInstance() {
+                if (window.bootstrap && window.bootstrap.Modal) {
+                    return window.bootstrap.Modal.getOrCreateInstance(modalEl);
+                }
+                return null;
+            }
+
+            function showModal() {
+                var instance = modalInstance();
+                if (instance) {
+                    instance.show();
+                    return;
+                }
+                modalEl.classList.add('show');
+                modalEl.style.display = 'block';
+                modalEl.removeAttribute('aria-hidden');
+                document.body.classList.add('modal-open');
+            }
+
+            function hideModal() {
+                var instance = modalInstance();
+                if (instance) {
+                    instance.hide();
+                    return;
+                }
+                modalEl.classList.remove('show');
+                modalEl.style.display = 'none';
+                modalEl.setAttribute('aria-hidden', 'true');
+                document.body.classList.remove('modal-open');
+            }
+
+            function selectedCustomerIds() {
+                return Object.keys(selectedIds).map(function (id) { return parseInt(id, 10); }).filter(function (id) { return id > 0; });
+            }
+
+            function clearSelection() {
+                selectedIds = {};
+                document.querySelectorAll('#assignUsersTable .js-customer-select').forEach(function (box) {
+                    box.checked = false;
+                });
+                syncSelectionUi();
+            }
+
+            function syncSelectionUi() {
+                var ids = selectedCustomerIds();
+                var count = ids.length;
+                bulkBtn.disabled = count === 0;
+                clearBtn.disabled = count === 0;
+                selectionCount.textContent = String(count);
+                selectionHint.textContent = count === 0
+                    ? 'customers selected — tick checkboxes, then assign them all to one agent'
+                    : (count === 1
+                        ? 'customer selected — assign to one agent'
+                        : 'customers selected — assign them all to one agent');
+                bulkBar.classList.toggle('is-active', count > 0);
+
+                var boxes = Array.prototype.slice.call(document.querySelectorAll('#assignUsersTable .js-customer-select'));
+                var selectable = boxes.filter(function (box) { return !box.disabled; });
+
+                if (!selectable.length) {
+                    selectAll.checked = false;
+                    selectAll.indeterminate = false;
+                    selectAll.disabled = boxes.length > 0;
+                    return;
+                }
+
+                selectAll.disabled = false;
+
+                boxes.forEach(function (box) {
+                    if (box.disabled) {
+                        box.checked = false;
+                        return;
+                    }
+                    box.checked = !!selectedIds[box.value];
+                });
+
+                var checked = selectable.filter(function (box) { return box.checked; }).length;
+                selectAll.checked = checked > 0 && checked === selectable.length;
+                selectAll.indeterminate = checked > 0 && checked < selectable.length;
+            }
+
+            function reloadTable() {
+                selectedIds = {};
+                if (assignUsersTable) {
+                    assignUsersTable.ajax.reload(null, false);
+                }
+                syncSelectionUi();
+            }
+
+            function escapeHtml(value) {
+                return String(value == null ? '' : value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            function renderAgents(agents, filter) {
+                var q = (filter || '').trim().toLowerCase();
+                var filtered = !q ? agents : agents.filter(function (agent) {
+                    return String(agent.name || '').toLowerCase().indexOf(q) !== -1
+                        || String(agent.referral_code || '').toLowerCase().indexOf(q) !== -1;
+                });
+
+                if (!filtered.length) {
+                    body.innerHTML = '<tr><td colspan="3" class="text-muted">No agents found.</td></tr>';
+                    confirmBtn.disabled = true;
+                    return;
+                }
+
+                body.innerHTML = filtered.map(function (agent) {
+                    var checked = selectedAgentId === agent.id ? ' checked' : '';
+                    var selectedClass = selectedAgentId === agent.id ? ' is-selected' : '';
+                    return '<tr class="js-agent-row' + selectedClass + '" data-agent-id="' + agent.id + '">'
+                        + '<td><input type="radio" name="agent_id" class="js-agent-radio" value="' + agent.id + '"' + checked + '></td>'
+                        + '<td>' + escapeHtml(agent.name) + '</td>'
+                        + '<td><code>' + escapeHtml(agent.referral_code || '-') + '</code></td>'
+                        + '</tr>';
+                }).join('');
+
+                confirmBtn.disabled = !selectedAgentId;
+            }
+
+            function loadAgentsThenRender() {
+                body.innerHTML = '<tr><td colspan="3" class="text-muted">Loading…</td></tr>';
+                confirmBtn.disabled = true;
+
+                var paint = function (agents) {
+                    if (currentAgentId && !selectedAgentId) {
+                        selectedAgentId = currentAgentId;
+                    }
+                    renderAgents(agents, searchInput.value);
+                };
+
+                if (agentsCache) {
+                    paint(agentsCache);
+                    return;
+                }
+
+                fetch(agentsUrl, {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                }).then(function (res) { return res.json(); }).then(function (data) {
+                    agentsCache = data.agents || [];
+                    paint(agentsCache);
+                }).catch(function () {
+                    body.innerHTML = '<tr><td colspan="3" class="text-danger">Could not load agents.</td></tr>';
+                });
+            }
+
+            function openAssignModal(options) {
+                mode = options.mode || 'single';
+                assignUrl = options.assignUrl || '';
+                currentAgentId = options.currentAgentId || 0;
+                selectedAgentId = null;
+                searchInput.value = '';
+                hideAlert(alertBox);
+
+                var bulkIds = options.customerIds || selectedCustomerIds();
+
+                if (mode === 'bulk') {
+                    title.textContent = 'Assign Selected to Agent';
+                    subtitle.textContent = 'Assign ' + bulkIds.length + ' selected customer'
+                        + (bulkIds.length === 1 ? '' : 's') + ' to one agent.';
+                    confirmBtn.textContent = 'Assign ' + bulkIds.length + ' Customer' + (bulkIds.length === 1 ? '' : 's');
+                } else {
+                    title.textContent = 'Assign New Agent';
+                    subtitle.textContent = 'Assign agent for ' + (options.userName || 'customer') + '.';
+                    confirmBtn.textContent = 'Confirm Assignment';
+                }
+
+                form.setAttribute('data-bulk-ids', JSON.stringify(bulkIds));
+                showModal();
+                loadAgentsThenRender();
+            }
+
+            modalEl.addEventListener('click', function (event) {
+                if (event.target.closest('.js-assign-modal-close')) {
+                    event.preventDefault();
+                    hideModal();
+                    return;
+                }
+                if (event.target === modalEl) {
+                    hideModal();
+                }
+            });
+
+            body.addEventListener('click', function (event) {
+                var row = event.target.closest('.js-agent-row');
+                if (!row) {
+                    return;
+                }
+                selectedAgentId = parseInt(row.getAttribute('data-agent-id'), 10) || null;
+                renderAgents(agentsCache || [], searchInput.value);
+            });
+
+            searchInput.addEventListener('input', function () {
+                renderAgents(agentsCache || [], searchInput.value);
+            });
+
+            document.getElementById('assignUsersTable').addEventListener('change', function (event) {
+                if (!event.target.classList.contains('js-customer-select')) {
+                    return;
+                }
+                var id = String(event.target.value);
+                if (event.target.checked) {
+                    selectedIds[id] = true;
+                } else {
+                    delete selectedIds[id];
+                }
+                syncSelectionUi();
+            });
+
+            document.getElementById('assignUsersTable').addEventListener('click', function (event) {
+                var btn = event.target.closest('.js-assign-agent');
+                if (!btn) {
+                    return;
+                }
+                openAssignModal({
+                    mode: 'single',
+                    assignUrl: btn.getAttribute('data-assign-url'),
+                    userName: btn.getAttribute('data-user-name') || 'customer',
+                    currentAgentId: parseInt(btn.getAttribute('data-current-agent-id') || '0', 10) || 0
+                });
+            });
+
+            selectAll.addEventListener('change', function () {
+                document.querySelectorAll('#assignUsersTable .js-customer-select').forEach(function (box) {
+                    if (box.disabled) {
+                        box.checked = false;
+                        delete selectedIds[String(box.value)];
+                        return;
+                    }
+                    var id = String(box.value);
+                    box.checked = selectAll.checked;
+                    if (selectAll.checked) {
+                        selectedIds[id] = true;
+                    } else {
+                        delete selectedIds[id];
+                    }
+                });
+                syncSelectionUi();
+            });
+
+            clearBtn.addEventListener('click', function () {
+                clearSelection();
+            });
+
+            if (assignUsersTable) {
+                assignUsersTable.on('draw', function () {
+                    syncSelectionUi();
+                });
+            }
+
+            bulkBtn.addEventListener('click', function () {
+                var ids = selectedCustomerIds();
+                if (!ids.length) {
+                    showAlert(pageAlert, 'Select at least one customer first.', false);
+                    return;
+                }
+                hideAlert(pageAlert);
+                openAssignModal({
+                    mode: 'bulk',
+                    customerIds: ids
+                });
+            });
+
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                hideAlert(alertBox);
+
+                if (!selectedAgentId) {
+                    showAlert(alertBox, 'Please select an agent.', false);
+                    return;
+                }
+
+                var bulkIds = [];
+                try {
+                    bulkIds = JSON.parse(form.getAttribute('data-bulk-ids') || '[]');
+                } catch (e) {
+                    bulkIds = selectedCustomerIds();
+                }
+
+                var url = mode === 'bulk' ? bulkAssignUrl : assignUrl;
+                var payload = mode === 'bulk'
+                    ? { agent_id: selectedAgentId, customer_ids: bulkIds }
+                    : { agent_id: selectedAgentId };
+
+                confirmBtn.disabled = true;
+                fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': token
+                    },
+                    body: JSON.stringify(payload)
+                }).then(function (res) {
+                    return res.json().then(function (data) {
+                        return { ok: res.ok, data: data };
+                    });
+                }).then(function (result) {
+                    if (result.ok) {
+                        showAlert(alertBox, result.data.message || 'Assigned successfully.', true);
+                        showAlert(pageAlert, result.data.message || 'Assigned successfully.', true);
+                        setTimeout(function () {
+                            hideModal();
+                            reloadTable();
+                        }, 700);
+                    } else {
+                        var msg = result.data.message || 'Could not assign agent.';
+                        if (result.data.errors) {
+                            msg = Object.values(result.data.errors).flat().join(' ');
+                        }
+                        showAlert(alertBox, msg, false);
+                        confirmBtn.disabled = false;
+                    }
+                }).catch(function () {
+                    showAlert(alertBox, 'Could not assign agent.', false);
+                    confirmBtn.disabled = false;
+                });
+            });
+
+            syncSelectionUi();
+        })();
+    </script>
+@endpush

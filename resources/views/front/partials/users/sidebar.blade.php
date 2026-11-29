@@ -54,7 +54,11 @@
     <a href="{{ route('front.users.subscription') }}" class="user-nav-link{{ request()->routeIs('front.users.subscription') ? ' active' : '' }}" data-nav="subscription"><span class="nav-icon">💳</span>Subscription</a>
     <a href="{{ route('front.users.payments') }}" class="user-nav-link{{ request()->routeIs('front.users.payments*') ? ' active' : '' }}" data-nav="payments"><span class="nav-icon">🧾</span>Payment History</a>
     <a href="{{ route('front.users.audit-logs') }}" class="user-nav-link{{ request()->routeIs('front.users.audit-logs') ? ' active' : '' }}" data-nav="audit-logs"><span class="nav-icon">📋</span>Activity Log</a>
-    <a href="{{ route('front.users.change-password') }}" class="user-nav-link{{ request()->routeIs('front.users.change-password') ? ' active' : '' }}" data-nav="change-password"><span class="nav-icon">🔑</span>Change Password</a>
+    @if(empty($isImpersonating))
+      <a href="{{ route('front.users.change-password') }}" class="user-nav-link{{ request()->routeIs('front.users.change-password') ? ' active' : '' }}" data-nav="change-password"><span class="nav-icon">🔑</span>Change Password</a>
+    @else
+      <span class="user-nav-link is-disabled" title="Password change is disabled while viewing as customer" aria-disabled="true"><span class="nav-icon">🔑</span>Change Password</span>
+    @endif
   </div>
   <div class="user-nav-section">
     <div class="user-nav-heading">Overview</div>

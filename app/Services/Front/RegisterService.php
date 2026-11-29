@@ -2,6 +2,7 @@
 
 namespace App\Services\Front;
 
+use App\Models\AgentAssignmentLog;
 use App\Models\CompanyProfile;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,7 @@ class RegisterService
                 'email_verified_at' => null,
                 'referral_code' => NULL,
                 'referred_by_id' => $referredById,
+                'agent_assigned_at' => $referredById ? now() : null,
             ]);
 
             CompanyProfile::create([
@@ -57,6 +59,14 @@ class RegisterService
 
             if ($referredById) {
                 app(AgentProfileTaskService::class)->ensureForCustomer($user);
+
+                AgentAssignmentLog::create([
+                    'customer_id' => $user->id,
+                    'agent_id' => $referredById,
+                    'assigned_by' => null,
+                    'profile_percent' => 0,
+                    'action' => AgentAssignmentLog::ACTION_ASSIGN,
+                ]);
             }
 
             return $user;

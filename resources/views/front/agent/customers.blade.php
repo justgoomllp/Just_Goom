@@ -7,8 +7,8 @@
 @section('content')
 <div class="user-content">
   <div class="user-toolbar">
-    <span class="user-text-muted">You have 48 hours to complete a referred profile, or tap No to release it as Open. Commission pays only when the profile is Green.</span>
-    <a href="{{ route('front.agent.open-profiles') }}" class="user-btn user-btn-default user-btn-sm">Open profiles</a>
+    <span class="user-text-muted">Your assigned customers. Use Details to review each profile.</span>
+    <a href="{{ route('front.agent.open-profiles') }}" class="user-btn user-btn-default user-btn-sm">Assign profiles</a>
   </div>
   <div class="user-table-wrap">
     <table class="user-table">
@@ -52,22 +52,7 @@
             <td>₹{{ number_format((float) $customer->earned_amount, 2) }}</td>
             <td>
               <div class="user-table-actions">
-                <a href="{{ route('front.agent.customers.show', $customer) }}" class="user-btn user-btn-default user-btn-sm">View</a>
-                @if($customer->can_switch)
-                  @include('front.partials.agent.switch-login-form', ['customer' => $customer])
-                @endif
-                @if($customer->can_decline)
-                  <form method="POST" action="{{ route('front.agent.customers.decline', $customer) }}" data-confirm="Release this profile as Open for other agents?" data-confirm-title="Release profile" data-confirm-action="Release" data-confirm-class="user-btn-default">
-                    @csrf
-                    <button type="submit" class="user-btn user-btn-default user-btn-sm">No</button>
-                  </form>
-                @endif
-                @if($customer->can_approve)
-                  <form method="POST" action="{{ route('front.agent.open-profiles.approve', $customer) }}" data-confirm="Lock this Open profile to your account? It will disappear for other agents." data-confirm-title="Approve profile" data-confirm-action="Approve">
-                    @csrf
-                    <button type="submit" class="user-btn user-btn-primary user-btn-sm">Approve</button>
-                  </form>
-                @endif
+                <a href="{{ route('front.agent.customers.show', $customer) }}" class="user-btn user-btn-default user-btn-sm">Details</a>
               </div>
             </td>
           </tr>

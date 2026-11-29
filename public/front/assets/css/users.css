@@ -181,6 +181,11 @@ button { cursor: pointer; font-family: inherit; border: none; background: none; 
   margin-left: auto;
   font-size: 11px;
 }
+.user-nav-link.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
 .user-nav-link .nav-icon {
   width: 34px;
   height: 34px;

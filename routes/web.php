@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdvertisementController;
+use App\Http\Controllers\AssignUserController;
+use App\Http\Controllers\ReportCenterController;
 use App\Http\Controllers\Auth\LoginController as AdminLoginController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CommissionController;
@@ -261,6 +263,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin.module'])->gr
     Route::patch('/users/{user}/status', [UserController::class, 'updateStatus'])->name('users.status');
     Route::patch('/users/{user}/documents/{document}/approval', [CompanyProfileDocumentController::class, 'updateApproval'])->name('users.documents.approval');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+
+    Route::get('/assign-users', [AssignUserController::class, 'index'])->name('assign-users.index');
+    Route::get('/assign-users/datatable', [AssignUserController::class, 'datatable'])->name('assign-users.datatable');
+    Route::get('/assign-users/agents', [AssignUserController::class, 'agents'])->name('assign-users.agents');
+    Route::post('/assign-users/bulk-assign', [AssignUserController::class, 'bulkAssign'])->name('assign-users.bulk-assign');
+    Route::post('/assign-users/{user}/assign', [AssignUserController::class, 'assign'])->name('assign-users.assign');
+
+    Route::get('/report-center', [ReportCenterController::class, 'index'])->name('report-center.index');
+    Route::get('/report-center/datatable', [ReportCenterController::class, 'datatable'])->name('report-center.datatable');
+    Route::get('/report-center/export/pdf', [ReportCenterController::class, 'exportPdf'])->name('report-center.export.pdf');
+    Route::get('/report-center/export/excel', [ReportCenterController::class, 'exportExcel'])->name('report-center.export.excel');
 
     Route::get('/commission', [CommissionController::class, 'index'])->name('commission.index');
     Route::get('/commission/datatable', [CommissionController::class, 'datatable'])->name('commission.datatable');

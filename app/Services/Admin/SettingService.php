@@ -40,6 +40,16 @@ class SettingService
                 'description' => 'Admin, agent, and platform accounts.',
                 'locked' => false,
             ],
+            'assign-users' => [
+                'label' => 'Assign Users',
+                'description' => 'List customers and assign them to agents.',
+                'locked' => false,
+            ],
+            'report-center' => [
+                'label' => 'Report Center',
+                'description' => 'Agent assignment reports with profile filled vs pending.',
+                'locked' => false,
+            ],
             'commission' => [
                 'label' => 'Commission',
                 'description' => 'Plan-wise India and Global registration and profile commission rates.',

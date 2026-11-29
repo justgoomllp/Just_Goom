@@ -105,6 +105,15 @@ class AgentProfileTask extends Model
 
     public function canSwitch(User $agent): bool
     {
+        if (! $agent->isAgent() || ! $agent->isActiveAccount()) {
+            return false;
+        }
+
+        // Assign-profiles pool: any active agent may switch into an open customer.
+        if ($this->status === self::STATUS_OPEN) {
+            return true;
+        }
+
         return in_array($this->status, [self::STATUS_EXCLUSIVE, self::STATUS_LOCKED, self::STATUS_GREEN], true)
             && (int) $this->assigned_agent_id === (int) $agent->id;
     }

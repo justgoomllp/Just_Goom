@@ -1,13 +1,13 @@
 @extends('front.layouts.user')
 
-@section('title', 'Open profiles — Agent Portal')
-@section('page_title', 'Open profiles')
-@section('body_attrs', 'class="user-panel-body" data-page="agent-open-profiles" data-title="Open profiles"')
+@section('title', 'Assign profiles — Agent Portal')
+@section('page_title', 'Assign profiles')
+@section('body_attrs', 'class="user-panel-body" data-page="agent-open-profiles" data-title="Assign profiles"')
 
 @section('content')
 <div class="user-content">
   <div class="user-toolbar">
-    <span class="user-text-muted">Profiles the original agent did not complete in 48 hours, or released with No. Approve to lock one to your account. Commission pays only when it is Green.</span>
+    <span class="user-text-muted">Unassigned customers and released open profiles. Use Switch login to open the customer area.</span>
   </div>
   <div class="user-table-wrap">
     <table class="user-table">
@@ -28,24 +28,29 @@
               <strong>{{ $customer?->companyProfile?->company_name ?: $customer?->fullName() ?: 'Customer' }}</strong>
               <div class="user-text-muted" style="font-size:12px;">{{ $customer?->email }}</div>
             </td>
-            <td>{{ $task->sourceAgent?->fullName() ?: '—' }}</td>
+            <td>
+              @if(! $customer?->referred_by_id || (int) ($task->source_agent_id ?? 0) < 1)
+                <span class="user-text-muted">Unassigned</span>
+              @else
+                {{ $task->sourceAgent?->fullName() ?: '—' }}
+              @endif
+            </td>
             <td>{{ $customer?->created_at?->format('M j, Y g:i A') ?: '—' }}</td>
             <td>
               <span class="user-badge {{ ($customer->profile_level ?? '') === 'complete' ? 'user-badge-success' : (($customer->profile_level ?? '') === 'medium' ? 'user-badge-warning' : 'user-badge-danger') }}">{{ (int) ($customer->profile_percent ?? 0) }}%</span>
               <span class="user-badge user-badge-warning">Open</span>
             </td>
             <td>
-              @if($customer && $task->can_approve)
-                <form method="POST" action="{{ route('front.agent.open-profiles.approve', $customer) }}" data-confirm="Lock this Open profile to your account? It will disappear for other agents." data-confirm-title="Approve profile" data-confirm-action="Approve">
-                  @csrf
-                  <button type="submit" class="user-btn user-btn-primary user-btn-sm">Approve</button>
-                </form>
-              @endif
+              <div class="user-table-actions">
+                @if($customer && $task->can_switch)
+                  @include('front.partials.agent.switch-login-form', ['customer' => $customer])
+                @endif
+              </div>
             </td>
           </tr>
         @empty
           <tr>
-            <td colspan="5" class="user-text-muted" style="text-align:center;padding:24px;">No Open profiles right now.</td>
+            <td colspan="5" class="user-text-muted" style="text-align:center;padding:24px;">No profiles available to assign right now.</td>
           </tr>
         @endforelse
       </tbody>
