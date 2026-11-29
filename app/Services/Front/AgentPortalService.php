@@ -127,7 +127,7 @@ class AgentPortalService
         return [
             'agent' => $agent,
             'customers' => User::query()->where('referred_by_id', $agent->id)->count(),
-            'open_profiles' => $this->profileTasks->openCount(),
+            'open_profiles' => $this->profileTasks->openCount($agent),
             'earned' => $earned,
             'this_month' => $thisMonth,
             'registration_earned' => $registrationEarned,

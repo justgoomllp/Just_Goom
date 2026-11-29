@@ -6,6 +6,7 @@ use App\Models\AgentProfileTask;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -138,24 +139,30 @@ class AgentProfileTaskService
             throw new RuntimeException('This profile cannot be assigned.');
         }
 
-        $this->seedOpenTaskForUnassignedCustomer($customer);
-
-        $task = $customer->fresh()->profileTask ?: $this->ensureForCustomer($customer);
+        $task = $customer->fresh(['profileTask'])->profileTask ?: $this->ensureForCustomer($customer);
         if (! $task) {
-            throw new RuntimeException('This profile is not in the Assign list.');
+            throw new RuntimeException('This profile is not in your Assign list.');
         }
 
-        $task = $this->refresh($task);
+        $task = $this->refresh($task)?->loadMissing('customer');
+        if (! $task || ! $task->canApprove($agent)) {
+            throw new RuntimeException('Only profiles assigned to you by admin can be locked here.');
+        }
 
         $locked = DB::transaction(function () use ($task, $agent, $customer) {
             $row = AgentProfileTask::query()
                 ->whereKey($task->id)
                 ->where('status', AgentProfileTask::STATUS_OPEN)
+                ->where(function (Builder $query) use ($agent) {
+                    $query->where('source_agent_id', $agent->id)
+                        ->orWhereHas('customer', fn (Builder $customerQuery) => $customerQuery->where('referred_by_id', $agent->id));
+                })
+                ->whereHas('customer.assignmentLogs', fn (Builder $logQuery) => $logQuery->where('agent_id', $agent->id))
                 ->lockForUpdate()
                 ->first();
 
             if (! $row) {
-                throw new RuntimeException('This profile is no longer available. Another agent may have assigned it.');
+                throw new RuntimeException('This profile is no longer available for your admin assignment.');
             }
 
             $sourceId = (int) $row->source_agent_id > 0
@@ -188,12 +195,11 @@ class AgentProfileTaskService
     public function openProfiles(User $agent, int $perPage = 12): LengthAwarePaginator
     {
         $this->expireExclusive();
-        $this->seedOpenTasksForUnassignedCustomers();
 
-        $paginator = AgentProfileTask::query()
+        $paginator = $this->adminAssignedProfilesQuery($agent)
             ->with(['customer.companyProfile', 'sourceAgent'])
-            ->where('status', AgentProfileTask::STATUS_OPEN)
-            ->latest('opened_at')
+            ->orderByRaw("CASE status WHEN 'open' THEN 0 WHEN 'exclusive' THEN 1 WHEN 'locked' THEN 2 ELSE 3 END")
+            ->latest('updated_at')
             ->paginate($perPage)
             ->withQueryString();
 
@@ -213,48 +219,37 @@ class AgentProfileTaskService
         return $paginator;
     }
 
-    public function openCount(): int
+    public function openCount(?User $agent = null): int
     {
         $this->expireExclusive();
-        $this->seedOpenTasksForUnassignedCustomers();
 
-        return AgentProfileTask::query()
-            ->where('status', AgentProfileTask::STATUS_OPEN)
-            ->count();
+        if (! $agent) {
+            return 0;
+        }
+
+        return $this->adminAssignedProfilesQuery($agent)->count();
     }
 
     /**
-     * Put never-assigned customers into the Assign profiles pool.
+     * Profiles Admin assigned to this agent (Assign Users log).
+     * Never includes unassigned / other agents' customers.
      */
-    private function seedOpenTasksForUnassignedCustomers(): void
+    private function adminAssignedProfilesQuery(User $agent): Builder
     {
-        User::query()
-            ->where('type', 'user')
-            ->whereNull('referred_by_id')
-            ->whereDoesntHave('profileTask')
-            ->orderBy('id')
-            ->chunkById(100, function ($customers) {
-                foreach ($customers as $customer) {
-                    $this->seedOpenTaskForUnassignedCustomer($customer);
-                }
-            });
-    }
-
-    private function seedOpenTaskForUnassignedCustomer(User $customer): void
-    {
-        if ($customer->type !== 'user' || $customer->referred_by_id) {
-            return;
-        }
-
-        AgentProfileTask::query()->firstOrCreate(
-            ['customer_id' => $customer->id],
-            [
-                'source_agent_id' => 0,
-                'assigned_agent_id' => null,
-                'status' => AgentProfileTask::STATUS_OPEN,
-                'opened_at' => now(),
-            ]
-        );
+        return AgentProfileTask::query()
+            ->where(function (Builder $query) use ($agent) {
+                $query->where('assigned_agent_id', $agent->id)
+                    ->orWhere('source_agent_id', $agent->id)
+                    ->orWhereHas('customer', fn (Builder $customerQuery) => $customerQuery->where('referred_by_id', $agent->id));
+            })
+            ->whereHas('customer.assignmentLogs', function (Builder $logQuery) use ($agent) {
+                $logQuery->where('agent_id', $agent->id);
+            })
+            ->whereIn('status', [
+                AgentProfileTask::STATUS_EXCLUSIVE,
+                AgentProfileTask::STATUS_OPEN,
+                AgentProfileTask::STATUS_LOCKED,
+            ]);
     }
 
     /**
@@ -307,12 +302,7 @@ class AgentProfileTaskService
             return false;
         }
 
-        $this->seedOpenTaskForUnassignedCustomer($customer);
         $task = $customer->fresh(['profileTask'])->profileTask ?: $this->ensureForCustomer($customer);
-
-        if ($task && $task->status === AgentProfileTask::STATUS_OPEN) {
-            return true;
-        }
 
         if ($task && $task->canView($agent)) {
             return true;
@@ -327,7 +317,6 @@ class AgentProfileTaskService
             return false;
         }
 
-        $this->seedOpenTaskForUnassignedCustomer($customer);
         $task = $customer->fresh(['profileTask'])->profileTask ?: $this->ensureForCustomer($customer);
 
         if ($task) {

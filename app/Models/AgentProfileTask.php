@@ -100,7 +100,8 @@ class AgentProfileTask extends Model
     {
         return $this->status === self::STATUS_OPEN
             && $agent->isAgent()
-            && $agent->isActiveAccount();
+            && $agent->isActiveAccount()
+            && $this->isAdminAssignedTo($agent);
     }
 
     public function canSwitch(User $agent): bool
@@ -109,9 +110,9 @@ class AgentProfileTask extends Model
             return false;
         }
 
-        // Assign-profiles pool: any active agent may switch into an open customer.
+        // Open pool: only customers admin-assigned to this agent.
         if ($this->status === self::STATUS_OPEN) {
-            return true;
+            return $this->isAdminAssignedTo($agent);
         }
 
         return in_array($this->status, [self::STATUS_EXCLUSIVE, self::STATUS_LOCKED, self::STATUS_GREEN], true)
@@ -121,6 +122,35 @@ class AgentProfileTask extends Model
     public function canView(User $agent): bool
     {
         return (int) $this->source_agent_id === (int) $agent->id
-            || (int) $this->assigned_agent_id === (int) $agent->id;
+            || (int) $this->assigned_agent_id === (int) $agent->id
+            || $this->isAdminAssignedTo($agent);
+    }
+
+    /**
+     * Customer was assigned to this agent from Admin → Assign Users (assignment log).
+     */
+    public function isAdminAssignedTo(User $agent): bool
+    {
+        $agentId = (int) $agent->id;
+        if ($agentId < 1 || (int) $this->customer_id < 1) {
+            return false;
+        }
+
+        $belongsToAgent = (int) $this->source_agent_id === $agentId;
+        if (! $belongsToAgent) {
+            $referredBy = (int) ($this->relationLoaded('customer')
+                ? ($this->customer?->referred_by_id ?? 0)
+                : (int) ($this->customer()->value('referred_by_id') ?? 0));
+            $belongsToAgent = $referredBy === $agentId;
+        }
+
+        if (! $belongsToAgent) {
+            return false;
+        }
+
+        return AgentAssignmentLog::query()
+            ->where('customer_id', $this->customer_id)
+            ->where('agent_id', $agentId)
+            ->exists();
     }
 }

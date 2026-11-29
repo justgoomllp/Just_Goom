@@ -48,7 +48,7 @@
 @section('content')
 <div class="user-content">
   <div class="user-content-intro">
-    <p>Complete referred profiles to Green within 48 hours to earn commission. After that (or if you tap No) the listing becomes Open for other agents.</p>
+    <p>Complete admin-assigned profiles to Green within 48 hours to earn commission. Assign profiles lists only customers Admin assigned to you.</p>
   </div>
 
   <div class="user-stat-row">
