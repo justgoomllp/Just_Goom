@@ -20,12 +20,15 @@ return Application::configure(basePath: dirname(__DIR__))
             'front.user' => \App\Http\Middleware\EnsureFrontUser::class,
             'front.plan' => \App\Http\Middleware\EnsureActiveSubscription::class,
             'agent' => \App\Http\Middleware\EnsureAgent::class,
+            'admin' => \App\Http\Middleware\EnsureAdmin::class,
             'admin.module' => \App\Http\Middleware\EnsureAdminModule::class,
         ]);
 
         $middleware->web(append: [
             \App\Http\Middleware\LogImpersonatedActions::class,
         ]);
+
+        $middleware->throttleApi();
 
         $middleware->validateCsrfTokens(except: [
             'razorpay/webhook',

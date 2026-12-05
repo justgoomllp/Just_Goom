@@ -50,9 +50,13 @@ Route::get('/register/check-slug', [RegisterController::class, 'checkSlug'])->na
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [FrontLoginController::class, 'show'])->name('front.login');
-    Route::post('/login', [FrontLoginController::class, 'login'])->name('front.login.submit');
+    Route::post('/login', [FrontLoginController::class, 'login'])
+        ->middleware('throttle:login')
+        ->name('front.login.submit');
     Route::get('/register', [RegisterController::class, 'show'])->name('front.register');
-    Route::post('/register', [RegisterController::class, 'store'])->name('front.register.submit');
+    Route::post('/register', [RegisterController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('front.register.submit');
     Route::get('/forgot-password', [ForgotPasswordController::class, 'show'])->name('front.password.request');
     Route::post('/forgot-password', [ForgotPasswordController::class, 'send'])
         ->middleware('throttle:6,1')
@@ -226,10 +230,12 @@ Route::redirect('/admin', '/admin/dashboard');
 
 Route::redirect('/admin/login-legacy', '/admin/login');
 Route::get('/admin/login', [AdminLoginController::class, 'showLoginForm'])->name('login');
-Route::post('/admin/login', [AdminLoginController::class, 'login'])->name('login.submit');
+Route::post('/admin/login', [AdminLoginController::class, 'login'])
+    ->middleware('throttle:admin-login')
+    ->name('login.submit');
 Route::post('/admin/logout', [AdminLoginController::class, 'logout'])->name('logout');
 
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin.module'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'admin.module'])->group(function () {
     Route::redirect('/', '/admin/dashboard');
 
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');

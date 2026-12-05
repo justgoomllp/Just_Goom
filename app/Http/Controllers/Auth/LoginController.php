@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\LoginRequest;
+use App\Support\LoginRateLimiter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -29,6 +30,8 @@ class LoginController extends Controller
     public function login(LoginRequest $request)
     {
         $credentials = $request->validated();
+        $limiter = new LoginRateLimiter($request, $credentials['email'], 'email', 'admin');
+        $limiter->ensureIsNotRateLimited();
 
         $remember = $request->boolean('remember');
 
@@ -39,6 +42,7 @@ class LoginController extends Controller
                 Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
+                $limiter->hit();
 
                 if ($user->isAgent()) {
                     return redirect()
@@ -51,10 +55,13 @@ class LoginController extends Controller
                     ->onlyInput('email');
             }
 
+            $limiter->clear();
             $request->session()->regenerate();
 
             return redirect()->intended(route('admin.dashboard'));
         }
+
+        $limiter->hit();
 
         return back()
             ->withErrors(['email' => 'The provided credentials do not match our records.'])

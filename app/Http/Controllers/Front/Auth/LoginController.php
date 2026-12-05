@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\Front\AgentPortalService;
+use App\Support\LoginRateLimiter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -31,16 +32,23 @@ class LoginController extends Controller
         ]);
 
         $login = trim((string) $credentials['login']);
+        $limiter = new LoginRateLimiter($request, $login, 'login', 'front');
+        $limiter->ensureIsNotRateLimited();
+
         $remember = $request->boolean('remember');
         $user = $this->findFrontUser($login);
 
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
+            $limiter->hit();
+
             return back()
                 ->withErrors(['login' => 'The provided credentials do not match our records.'])
                 ->onlyInput('login');
         }
 
         if ($user->isAdmin()) {
+            $limiter->hit();
+
             return back()
                 ->withErrors(['login' => 'Please use the admin login page for administrator access.'])
                 ->onlyInput('login');
@@ -57,6 +65,8 @@ class LoginController extends Controller
                 ->withErrors(['login' => 'Please verify your email address before logging in. Check your inbox for the verification link.'])
                 ->onlyInput('login');
         }
+
+        $limiter->clear();
 
         Auth::login($user, $remember);
         $request->session()->regenerate();
