@@ -230,12 +230,13 @@
           <div class="auth-form-row">
             <div class="form-group" data-field="password">
               <label for="regPassword">Password <span class="req">*</span></label>
-              <input type="password" id="regPassword" name="password" class="form-input @error('password') is-invalid @enderror" placeholder="Create password" minlength="6" maxlength="255" autocomplete="new-password">
+              <input type="password" id="regPassword" name="password" class="form-input @error('password') is-invalid @enderror" placeholder="Create password" minlength="8" maxlength="255" autocomplete="new-password" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}" title="{{ \App\Support\PasswordRules::hint() }}">
+              <span class="form-hint-slug">{{ \App\Support\PasswordRules::hint() }}</span>
               <span class="field-error">@error('password'){{ $message }}@enderror</span>
             </div>
             <div class="form-group" data-field="password_confirmation">
               <label for="regConfirm">Confirm Password <span class="req">*</span></label>
-              <input type="password" id="regConfirm" name="password_confirmation" class="form-input @error('password_confirmation') is-invalid @enderror" placeholder="Confirm password" minlength="6" maxlength="255" autocomplete="new-password">
+              <input type="password" id="regConfirm" name="password_confirmation" class="form-input @error('password_confirmation') is-invalid @enderror" placeholder="Confirm password" minlength="8" maxlength="255" autocomplete="new-password">
               <span class="field-error">@error('password_confirmation'){{ $message }}@enderror</span>
             </div>
           </div>

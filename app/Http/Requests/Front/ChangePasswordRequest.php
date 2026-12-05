@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Front;
 
+use App\Support\PasswordRules;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ChangePasswordRequest extends FormRequest
@@ -15,7 +16,7 @@ class ChangePasswordRequest extends FormRequest
     {
         return [
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'string', 'min:6', 'max:255', 'confirmed'],
+            'password' => PasswordRules::required(),
         ];
     }
 
@@ -24,9 +25,8 @@ class ChangePasswordRequest extends FormRequest
         return [
             'current_password.required' => 'Current password is required.',
             'current_password.current_password' => 'Current password is incorrect.',
+            ...PasswordRules::messages(),
             'password.required' => 'New password is required.',
-            'password.min' => 'New password must be at least 6 characters.',
-            'password.max' => 'New password must not exceed 255 characters.',
             'password.confirmed' => 'New password confirmation does not match.',
         ];
     }

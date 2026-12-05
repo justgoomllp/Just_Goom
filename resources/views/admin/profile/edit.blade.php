@@ -63,7 +63,8 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="password">New password</label>
-                                    <input type="password" name="password" id="password" class="form-control @error('password') is-invalid @enderror" minlength="6" maxlength="255" data-min-message="Password must be at least 6 characters.">
+                                    <input type="password" name="password" id="password" class="form-control @error('password') is-invalid @enderror" minlength="8" maxlength="255" data-min-message="Password must be at least 8 characters." pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}" data-pattern-message="{{ \App\Support\PasswordRules::hint() }}">
+                                    <small class="form-text text-muted">{{ \App\Support\PasswordRules::hint() }}</small>
                                     @error('password')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror

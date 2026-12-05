@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Support\PasswordRules;
 use App\Support\SafeText;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -27,7 +28,7 @@ class ProfileRequest extends FormRequest
             'fname' => ['required', 'string', 'min:2', 'max:100', SafeText::personRule()],
             'lname' => ['required', 'string', 'min:2', 'max:100', SafeText::personRule()],
             'phone' => ['required', 'digits:10'],
-            'password' => ['nullable', 'string', 'min:6', 'max:255'],
+            'password' => PasswordRules::optional(),
             'profile' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
@@ -43,7 +44,7 @@ class ProfileRequest extends FormRequest
             'lname.regex' => SafeText::personMessage('Last name'),
             'phone.required' => 'Phone number is required.',
             'phone.digits' => 'Phone number must be exactly 10 digits.',
-            'password.min' => 'Password must be at least 6 characters.',
+            ...PasswordRules::messages(),
             'profile.image' => 'Upload a valid image file.',
             'profile.mimes' => 'Upload a JPG, PNG, or WEBP image.',
             'profile.max' => 'Image must be 2MB or smaller.',

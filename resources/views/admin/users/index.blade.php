@@ -27,9 +27,9 @@
                     <form class="admin-listing-filters" id="usersFilters">
                         <div class="row align-items-end">
                             <div class="col-md-2">
-                                <label for="filter_type">Type</label>
+                                <label for="filter_type">Role</label>
                                 <select name="type" id="filter_type" class="form-control">
-                                    <option value="">All types</option>
+                                    <option value="">All roles</option>
                                     <option value="user" @selected(request('type') === 'user')>User</option>
                                     <option value="agent" @selected(request('type') === 'agent')>Agent</option>
                                     <option value="admin" @selected(request('type') === 'admin')>Admin</option>
@@ -72,7 +72,7 @@
                                     <th>#</th>
                                     <th>Name</th>
                                     <th>Email</th>
-                                    <th>Type</th>
+                                    <th>Role</th>
                                     <th>Referral Code</th>
                                     <th>Category</th>
                                     <th>Status</th>

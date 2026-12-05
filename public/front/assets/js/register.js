@@ -48,8 +48,14 @@
       message: 'Enter a valid email address.'
     },
     password: {
-      test: function (v) { return v.length >= 6; },
-      message: 'Password must be at least 6 characters.'
+      test: function (v) {
+        return v.length >= 8
+          && /[a-z]/.test(v)
+          && /[A-Z]/.test(v)
+          && /\d/.test(v)
+          && /[^A-Za-z0-9]/.test(v);
+      },
+      message: 'Min 8 characters with uppercase, lowercase, number, and special character.'
     },
     password_confirmation: {
       test: function () { return true; },

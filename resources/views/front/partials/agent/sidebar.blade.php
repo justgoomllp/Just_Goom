@@ -9,7 +9,7 @@
   <span class="user-sidebar-plan-icon">🤝</span>
   <div>
     <strong>Agent portal</strong>
-    <span>{{ $sidebarUser?->referral_code ? 'ID '.$sidebarUser->referral_code : 'Commission partner' }}</span>
+    <span>{{ $sidebarUser?->referral_code ?: 'Commission partner' }}</span>
   </div>
 </div>
 <nav>

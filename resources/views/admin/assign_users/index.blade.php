@@ -136,6 +136,27 @@
 
 @push('styles')
 <style>
+    #assignUsersTable td .assign-agent-cell {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        line-height: 1.4;
+        padding: 4px 0;
+    }
+    #assignUsersTable td .assign-agent-cell__name {
+        display: block;
+        font-weight: 500;
+        color: #2c3e50;
+        line-height: 1.4;
+    }
+    #assignUsersTable td .assign-agent-cell__code {
+        display: block;
+        margin-top: 0;
+        font-size: 0.8125rem;
+        line-height: 1.4;
+        color: #6c757d;
+    }
     .assign-users-bulk-bar {
         display: flex;
         align-items: center;

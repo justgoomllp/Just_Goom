@@ -6,102 +6,82 @@ use App\Models\City;
 use App\Models\Country;
 use App\Models\State;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class LocationSeeder extends Seeder
 {
     public function run(): void
     {
-        $india = Country::create(['name' => 'India', 'code' => 'IN']);
-
-        $states = [
-            'Gujarat' => ['Ahmedabad', 'Surat', 'Vadodara', 'Rajkot', 'Gandhinagar', 'Bhavnagar', 'Jamnagar', 'Junagadh', 'Anand', 'Mehsana'],
-            'Maharashtra' => ['Mumbai', 'Pune', 'Nagpur', 'Thane', 'Nashik', 'Aurangabad', 'Solapur', 'Kolhapur', 'Navi Mumbai'],
-            'Delhi' => ['New Delhi', 'Delhi'],
-            'Karnataka' => ['Bangalore', 'Mysore', 'Hubli', 'Mangalore', 'Belgaum', 'Gulbarga'],
-            'Tamil Nadu' => ['Chennai', 'Coimbatore', 'Madurai', 'Tiruchirappalli', 'Salem', 'Tirunelveli'],
-            'Telangana' => ['Hyderabad', 'Warangal', 'Nizamabad', 'Karimnagar', 'Khammam'],
-            'West Bengal' => ['Kolkata', 'Howrah', 'Durgapur', 'Asansol', 'Siliguri'],
-            'Rajasthan' => ['Jaipur', 'Jodhpur', 'Udaipur', 'Kota', 'Ajmer', 'Bikaner'],
-            'Uttar Pradesh' => ['Lucknow', 'Noida', 'Agra', 'Varanasi', 'Kanpur', 'Ghaziabad', 'Meerut', 'Prayagraj'],
-            'Madhya Pradesh' => ['Bhopal', 'Indore', 'Jabalpur', 'Gwalior', 'Ujjain'],
-            'Kerala' => ['Thiruvananthapuram', 'Kochi', 'Kozhikode', 'Thrissur', 'Kollam'],
-            'Punjab' => ['Chandigarh', 'Ludhiana', 'Amritsar', 'Jalandhar', 'Patiala'],
-            'Haryana' => ['Gurugram', 'Faridabad', 'Panipat', 'Ambala', 'Karnal'],
-            'Bihar' => ['Patna', 'Gaya', 'Bhagalpur', 'Muzaffarpur', 'Darbhanga'],
-            'Odisha' => ['Bhubaneswar', 'Cuttack', 'Rourkela', 'Berhampur'],
-            'Andhra Pradesh' => ['Visakhapatnam', 'Vijayawada', 'Guntur', 'Nellore', 'Tirupati'],
-        ];
-
-        foreach ($states as $stateName => $cities) {
-            $state = State::create(['country_id' => $india->id, 'name' => $stateName]);
-            foreach ($cities as $cityName) {
-                City::create(['state_id' => $state->id, 'name' => $cityName]);
-            }
+        $path = database_path('data/locations.json');
+        if (! is_file($path)) {
+            throw new RuntimeException('Missing location dataset: database/data/locations.json');
         }
 
-        $usa = Country::create(['name' => 'United States', 'code' => 'US']);
-        $usStates = [
-            'California' => ['Los Angeles', 'San Francisco', 'San Diego', 'San Jose'],
-            'New York' => ['New York City', 'Buffalo', 'Rochester'],
-            'Texas' => ['Houston', 'Dallas', 'Austin', 'San Antonio'],
-            'Florida' => ['Miami', 'Orlando', 'Tampa', 'Jacksonville'],
-        ];
-        foreach ($usStates as $stateName => $cities) {
-            $state = State::create(['country_id' => $usa->id, 'name' => $stateName]);
-            foreach ($cities as $cityName) {
-                City::create(['state_id' => $state->id, 'name' => $cityName]);
-            }
+        $countries = json_decode((string) file_get_contents($path), true);
+        if (! is_array($countries) || $countries === []) {
+            throw new RuntimeException('Location dataset is empty or invalid JSON.');
         }
 
-        $uk = Country::create(['name' => 'United Kingdom', 'code' => 'GB']);
-        $ukRegions = [
-            'England' => ['London', 'Manchester', 'Birmingham', 'Leeds', 'Liverpool'],
-            'Scotland' => ['Edinburgh', 'Glasgow'],
-        ];
-        foreach ($ukRegions as $stateName => $cities) {
-            $state = State::create(['country_id' => $uk->id, 'name' => $stateName]);
-            foreach ($cities as $cityName) {
-                City::create(['state_id' => $state->id, 'name' => $cityName]);
-            }
-        }
+        DB::transaction(function () use ($countries) {
+            City::query()->delete();
+            State::query()->delete();
+            Country::query()->delete();
 
-        $uae = Country::create(['name' => 'United Arab Emirates', 'code' => 'AE']);
-        $uaeStates = [
-            'Dubai' => ['Dubai'],
-            'Abu Dhabi' => ['Abu Dhabi'],
-            'Sharjah' => ['Sharjah'],
-        ];
-        foreach ($uaeStates as $stateName => $cities) {
-            $state = State::create(['country_id' => $uae->id, 'name' => $stateName]);
-            foreach ($cities as $cityName) {
-                City::create(['state_id' => $state->id, 'name' => $cityName]);
-            }
-        }
+            foreach ($countries as $countryData) {
+                $countryName = trim((string) ($countryData['n'] ?? ''));
+                $code = strtoupper(trim((string) ($countryData['k'] ?? '')));
+                if ($countryName === '' || $code === '') {
+                    continue;
+                }
 
-        $canada = Country::create(['name' => 'Canada', 'code' => 'CA']);
-        $caStates = [
-            'Ontario' => ['Toronto', 'Ottawa', 'Mississauga'],
-            'British Columbia' => ['Vancouver', 'Victoria'],
-            'Quebec' => ['Montreal', 'Quebec City'],
-        ];
-        foreach ($caStates as $stateName => $cities) {
-            $state = State::create(['country_id' => $canada->id, 'name' => $stateName]);
-            foreach ($cities as $cityName) {
-                City::create(['state_id' => $state->id, 'name' => $cityName]);
-            }
-        }
+                $country = Country::create([
+                    'name' => $countryName,
+                    'code' => $code,
+                ]);
 
-        $australia = Country::create(['name' => 'Australia', 'code' => 'AU']);
-        $auStates = [
-            'New South Wales' => ['Sydney', 'Newcastle'],
-            'Victoria' => ['Melbourne', 'Geelong'],
-            'Queensland' => ['Brisbane', 'Gold Coast'],
-        ];
-        foreach ($auStates as $stateName => $cities) {
-            $state = State::create(['country_id' => $australia->id, 'name' => $stateName]);
-            foreach ($cities as $cityName) {
-                City::create(['state_id' => $state->id, 'name' => $cityName]);
+                foreach (($countryData['s'] ?? []) as $stateData) {
+                    $stateName = trim((string) ($stateData['n'] ?? ''));
+                    if ($stateName === '') {
+                        continue;
+                    }
+
+                    $state = State::create([
+                        'country_id' => $country->id,
+                        'name' => $stateName,
+                    ]);
+
+                    $cityRows = [];
+                    $seen = [];
+                    foreach (($stateData['c'] ?? []) as $cityName) {
+                        $cityName = trim((string) $cityName);
+                        if ($cityName === '') {
+                            continue;
+                        }
+
+                        $key = mb_strtolower($cityName);
+                        if (isset($seen[$key])) {
+                            continue;
+                        }
+                        $seen[$key] = true;
+                        $cityRows[] = [
+                            'state_id' => $state->id,
+                            'name' => $cityName,
+                        ];
+                    }
+
+                    if ($cityRows === []) {
+                        $cityRows[] = [
+                            'state_id' => $state->id,
+                            'name' => $stateName,
+                        ];
+                    }
+
+                    foreach (array_chunk($cityRows, 500) as $chunk) {
+                        City::insert($chunk);
+                    }
+                }
             }
-        }
+        });
     }
 }

@@ -25,7 +25,8 @@
           </div>
           <div class="user-form-group" data-field="password">
             <label>New Password *</label>
-            <input type="password" name="password" class="user-form-control @error('password') is-invalid @enderror" placeholder="Enter new password" autocomplete="new-password">
+            <input type="password" name="password" class="user-form-control @error('password') is-invalid @enderror" placeholder="Enter new password" autocomplete="new-password" minlength="8">
+            <small class="text-muted">{{ \App\Support\PasswordRules::hint() }}</small>
             <small class="user-field-error">@error('password'){{ $message }}@enderror</small>
           </div>
           <div class="user-form-group" data-field="password_confirmation">

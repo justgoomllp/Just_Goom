@@ -123,10 +123,6 @@ class UserService
             $data['referral_code'] = null;
         }
 
-        if (empty($data['email_verified_at'])) {
-            $data['email_verified_at'] = now();
-        }
-
         unset($data['email_verified']);
 
         $user = User::create($data);

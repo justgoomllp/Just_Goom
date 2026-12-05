@@ -24,8 +24,7 @@ class AssignUserService
 
     public function __construct(
         private AgentProfileTaskService $profileTasks,
-        private ProfileService $profileService,
-        private AssignLogService $assignLogService
+        private ProfileService $profileService
     ) {
     }
 
@@ -78,15 +77,13 @@ class AssignUserService
                 $agent = $customer->referredBy;
                 $completion = $this->profileService->completionFromLoadedCounts($customer);
                 $percent = (int) $completion['percent'];
-                $reassignDue = $this->assignLogService->isReassignDue($customer, $percent);
-                $locked = $this->isAssignLocked($percent) && ! $reassignDue;
+                $locked = $this->isAssignLocked($percent);
 
                 if ($agent) {
-                    $assignedAgent = e($agent->fullName())
-                        .'<div class="text-muted small">'.e($agent->referral_code ?: '-').'</div>';
-                    if ($reassignDue) {
-                        $assignedAgent .= '<div><label class="badge badge-warning">Reassign due (5 days no fill)</label></div>';
-                    }
+                    $assignedAgent = '<div class="assign-agent-cell">'
+                        .'<div class="assign-agent-cell__name">'.e($agent->fullName()).'</div>'
+                        .'<div class="assign-agent-cell__code">'.e($agent->referral_code ?: '-').'</div>'
+                        .'</div>';
                 } else {
                     $assignedAgent = '<span class="text-muted">Unassigned</span>';
                 }
@@ -143,13 +140,7 @@ class AssignUserService
 
     public function customerAssignLocked(User $customer): bool
     {
-        $percent = $this->profileService->completionPercent($customer);
-
-        if ($this->assignLogService->isReassignDue($customer, $percent)) {
-            return false;
-        }
-
-        return $this->isAssignLocked($percent);
+        return $this->isAssignLocked($this->profileService->completionPercent($customer));
     }
 
     /**

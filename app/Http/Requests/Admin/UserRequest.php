@@ -6,6 +6,7 @@ use App\Models\City;
 use App\Models\Country;
 use App\Models\State;
 use App\Models\User;
+use App\Support\PasswordRules;
 use App\Support\SafeText;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -51,7 +52,7 @@ class UserRequest extends FormRequest
             'type' => ['required', Rule::in(['user', 'agent', 'admin'])],
             'fname' => ['required', 'string', 'min:2', 'max:100', SafeText::personRule()],
             'lname' => ['required', 'string', 'min:2', 'max:100', SafeText::personRule()],
-            'password' => [$isUpdate ? 'nullable' : 'required', 'string', 'min:6', 'max:255'],
+            'password' => $isUpdate ? PasswordRules::optional() : PasswordRules::requiredUnconfirmed(),
             'phone' => ['required', 'digits:10'],
             'country' => ['required', 'string', 'max:100', Rule::exists('countries', 'name')],
             'state' => ['required', 'string', 'max:100'],
@@ -92,7 +93,7 @@ class UserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'type.required' => 'Please select a type.',
+            'type.required' => 'Please select a role.',
             'status.required' => 'Please select a status.',
             'fname.required' => 'First name is required.',
             'fname.min' => 'First name must be at least 2 characters.',
@@ -106,8 +107,7 @@ class UserRequest extends FormRequest
             'referral_code.unique' => 'This referral code is already in use.',
             'referral_code.size' => 'Referral code must be exactly 8 characters.',
             'referral_code.regex' => 'Referral code must be exactly 8 letters or numbers.',
-            'password.required' => 'Password is required.',
-            'password.min' => 'Password must be at least 6 characters.',
+            ...PasswordRules::messages(),
             'phone.required' => 'Phone number is required.',
             'phone.digits' => 'Phone number must be exactly 10 digits.',
             'country.required' => 'Please select a country.',

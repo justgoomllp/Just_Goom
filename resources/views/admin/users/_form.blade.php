@@ -32,7 +32,8 @@
     <div class="col-md-6">
         <div class="form-group">
             <label for="password">Password @if (empty($user))<span class="req">*</span>@endif{{ empty($user) ? '' : ' (leave blank to keep current)' }}</label>
-            <input type="password" name="password" id="password" class="form-control @error('password') is-invalid @enderror" minlength="6" maxlength="255" @required(empty($user)) data-required-message="Password is required." data-min-message="Password must be at least 6 characters.">
+            <input type="password" name="password" id="password" class="form-control @error('password') is-invalid @enderror" minlength="8" maxlength="255" @required(empty($user)) data-required-message="Password is required." data-min-message="Password must be at least 8 characters." pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}" data-pattern-message="{{ \App\Support\PasswordRules::hint() }}">
+            <small class="form-text text-muted">{{ \App\Support\PasswordRules::hint() }}</small>
             @error('password')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
@@ -43,11 +44,13 @@
 <div class="row">
     <div class="col-md-4">
         <div class="form-group">
-            <label for="type">Type <span class="req">*</span></label>
-            <select name="type" id="type" class="form-control @error('type') is-invalid @enderror" required data-required-message="Please select a type.">
-                <option value="user" {{ old('type', $user->type ?? 'user') === 'user' ? 'selected' : '' }}>User</option>
-                <option value="agent" {{ old('type', $user->type ?? '') === 'agent' ? 'selected' : '' }}>Agent</option>
-                <option value="admin" {{ old('type', $user->type ?? '') === 'admin' ? 'selected' : '' }}>Admin</option>
+            <label for="type">Role <span class="req">*</span></label>
+            <select name="type" id="type" class="form-control @error('type') is-invalid @enderror" required data-required-message="Please select a role.">
+                @php $selectedType = old('type', $user->type ?? ''); @endphp
+                <option value="" {{ $selectedType === '' ? 'selected' : '' }}>Select a role</option>
+                <option value="user" {{ $selectedType === 'user' ? 'selected' : '' }}>User</option>
+                <option value="agent" {{ $selectedType === 'agent' ? 'selected' : '' }}>Agent</option>
+                <option value="admin" {{ $selectedType === 'admin' ? 'selected' : '' }}>Admin</option>
             </select>
             @error('type')
                 <div class="invalid-feedback">{{ $message }}</div>

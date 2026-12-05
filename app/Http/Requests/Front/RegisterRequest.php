@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Front;
 
 use App\Models\CompanyProfile;
+use App\Support\PasswordRules;
 use App\Support\SafeText;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -66,7 +67,7 @@ class RegisterRequest extends FormRequest
             'lname' => ['required', 'string', 'min:2', 'max:100', SafeText::personRule()],
             'mobile' => ['required', 'digits:10'],
             'email' => ['required', 'email', 'max:191', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:6', 'max:255', 'confirmed'],
+            'password' => PasswordRules::required(),
             'referral_code' => ['nullable', 'string', 'size:8', 'regex:/^[A-Za-z0-9]{8}$/'],
             'terms' => ['accepted'],
         ];
@@ -97,9 +98,7 @@ class RegisterRequest extends FormRequest
             'email.required' => 'Email address is required.',
             'email.email' => 'Enter a valid email address.',
             'email.unique' => 'This email is already registered.',
-            'password.required' => 'Password is required.',
-            'password.min' => 'Password must be at least 6 characters.',
-            'password.confirmed' => 'Password confirmation does not match.',
+            ...PasswordRules::messages(),
             'terms.accepted' => 'You must agree to the Terms and Privacy Policy.',
             'referral_code.size' => 'Referral code must be exactly 8 characters.',
             'referral_code.regex' => 'Referral code must be exactly 8 letters or numbers.',

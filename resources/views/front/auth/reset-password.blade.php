@@ -45,7 +45,8 @@
           </div>
           <div class="form-group" data-field="password">
             <label for="resetPassword">New Password <span class="req">*</span></label>
-            <input type="password" id="resetPassword" name="password" class="form-input @error('password') is-invalid @enderror" placeholder="Enter a new password" autocomplete="new-password" required>
+            <input type="password" id="resetPassword" name="password" class="form-input @error('password') is-invalid @enderror" placeholder="Enter a new password" autocomplete="new-password" required minlength="8">
+            <span class="form-hint-slug">{{ \App\Support\PasswordRules::hint() }}</span>
             <span class="field-error">@error('password'){{ $message }}@enderror</span>
           </div>
           <div class="form-group" data-field="password_confirmation">
