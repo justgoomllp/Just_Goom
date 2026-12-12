@@ -19,17 +19,10 @@
       @endif
 
       <div class="user-form-card user-form-card-wide">
-        <form method="POST" action="{{ route('front.users.services.update', $service) }}" enctype="multipart/form-data" id="serviceForm" novalidate>
+        <form method="POST" action="{{ route('front.users.services.update', $service) }}" enctype="multipart/form-data" id="serviceForm" data-item-label="Service" novalidate>
           @csrf
           @method('PUT')
-          <div class="user-form-group" data-field="type">
-            <label>Type *</label>
-            <select name="type" class="user-form-control @error('type') is-invalid @enderror">
-              <option value="service" {{ old('type', $service->type) === 'service' ? 'selected' : '' }}>Service</option>
-              <option value="product" {{ old('type', $service->type) === 'product' ? 'selected' : '' }}>Product</option>
-            </select>
-            <small class="user-field-error">@error('type'){{ $message }}@enderror</small>
-          </div>
+          <input type="hidden" name="type" value="service">
           <div class="user-form-group" data-field="product_name">
             <label>Service Name *</label>
             <input type="text" name="product_name" class="user-form-control @error('product_name') is-invalid @enderror" value="{{ old('product_name', $service->product_name) }}" maxlength="200">

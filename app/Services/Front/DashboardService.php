@@ -12,7 +12,8 @@ class DashboardService
     public function statsForUser(User $user): array
     {
         return [
-            'services' => $user->services()->count(),
+            'services' => $user->services()->where('type', 'service')->count(),
+            'products' => $user->services()->where('type', 'product')->count(),
             'team' => $user->teams()->count(),
             'new_inquiries' => $user->inquiries()->where('status', Inquiry::STATUS_NEW)->count(),
             'notifications' => $user->userNotifications()->whereNull('read_at')->count(),

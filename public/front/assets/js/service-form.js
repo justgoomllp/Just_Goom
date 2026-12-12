@@ -1,54 +1,56 @@
-/* JustGoom — Service form client validation */
+/* JustGoom — Service / Product form client validation */
 (function () {
   var ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
   var MAX_IMAGE_BYTES = 2 * 1024 * 1024;
   var PRICE_PATTERN = /^\d+(\.\d{1,2})?\+?$/;
   var TITLE_PATTERN = /^[a-zA-Z0-9]+(?:\s[a-zA-Z0-9]+)*$/;
 
-  var rules = {
-    type: {
-      test: function (v) { return v === 'service' || v === 'product'; },
-      message: function () { return 'Please select a type (Service or Product).'; }
-    },
-    product_name: {
-      test: function (v) {
-        var trimmed = v.trim();
-        return trimmed.length >= 2 && trimmed.length <= 200 && TITLE_PATTERN.test(trimmed);
+  function buildRules(itemLabel) {
+    return {
+      type: {
+        test: function (v) { return v === 'service' || v === 'product'; },
+        message: function () { return 'Please select a type (Service or Product).'; }
       },
-      message: function (v) {
-        if (v.trim().length === 0) return 'Service name is required.';
-        if (v.trim().length < 2) return 'Service name must be at least 2 characters.';
-        if (v.trim().length > 200) return 'Service name must not exceed 200 characters.';
-        return 'Service name may only contain letters, numbers, and spaces.';
-      }
-    },
-    product_desc: {
-      test: function (v) { return v.length <= 5000; },
-      message: function () { return 'Description must not exceed 5000 characters.'; }
-    },
-    price: {
-      test: function (v) {
-        var trimmed = v.trim();
-        if (!trimmed) return true;
-        return PRICE_PATTERN.test(trimmed);
-      },
-      message: function () { return 'Enter a valid price (e.g. 1500, 1500.00, or 1500+).'; }
-    },
-    product_image: {
-      test: function (file) {
-        if (!file) return true;
-        if (ALLOWED_IMAGE_TYPES.indexOf(file.type) === -1) return false;
-        return file.size <= MAX_IMAGE_BYTES;
-      },
-      message: function (file) {
-        if (!file) return '';
-        if (ALLOWED_IMAGE_TYPES.indexOf(file.type) === -1) {
-          return 'Service image must be JPG, PNG, WebP, or GIF.';
+      product_name: {
+        test: function (v) {
+          var trimmed = v.trim();
+          return trimmed.length >= 2 && trimmed.length <= 200 && TITLE_PATTERN.test(trimmed);
+        },
+        message: function (v) {
+          if (v.trim().length === 0) return itemLabel + ' name is required.';
+          if (v.trim().length < 2) return itemLabel + ' name must be at least 2 characters.';
+          if (v.trim().length > 200) return itemLabel + ' name must not exceed 200 characters.';
+          return itemLabel + ' name may only contain letters, numbers, and spaces.';
         }
-        return 'Service image must not be larger than 2 MB.';
+      },
+      product_desc: {
+        test: function (v) { return v.length <= 5000; },
+        message: function () { return 'Description must not exceed 5000 characters.'; }
+      },
+      price: {
+        test: function (v) {
+          var trimmed = v.trim();
+          if (!trimmed) return true;
+          return PRICE_PATTERN.test(trimmed);
+        },
+        message: function () { return 'Enter a valid price (e.g. 1500, 1500.00, or 1500+).'; }
+      },
+      product_image: {
+        test: function (file) {
+          if (!file) return true;
+          if (ALLOWED_IMAGE_TYPES.indexOf(file.type) === -1) return false;
+          return file.size <= MAX_IMAGE_BYTES;
+        },
+        message: function (file) {
+          if (!file) return '';
+          if (ALLOWED_IMAGE_TYPES.indexOf(file.type) === -1) {
+            return itemLabel + ' image must be JPG, PNG, WebP, or GIF.';
+          }
+          return itemLabel + ' image must not be larger than 2 MB.';
+        }
       }
-    }
-  };
+    };
+  }
 
   function normalizePriceInput(value) {
     var cleaned = value.replace(/[^\d.+]/g, '');
@@ -106,6 +108,8 @@
     var form = document.getElementById('serviceForm');
     if (!form) return;
 
+    var itemLabel = form.getAttribute('data-item-label') || 'Service';
+    var rules = buildRules(itemLabel);
     var isEdit = form.querySelector('input[name="_method"][value="PUT"]') !== null;
     var updateBtn = document.getElementById('serviceUpdateBtn');
     var initialSnapshot = getFormSnapshot(form);
@@ -124,7 +128,7 @@
 
     function getFieldValue(fieldName) {
       if (fieldName === 'type') {
-        return form.querySelector('select[name="type"]')?.value || '';
+        return form.querySelector('[name="type"]')?.value || '';
       }
       if (fieldName === 'product_name') {
         return form.querySelector('input[name="product_name"]')?.value || '';
@@ -160,7 +164,7 @@
       var valid = true;
 
       fields.forEach(function (field) {
-        if (form.querySelector('[data-field="' + field + '"]') && !validateField(field, true)) {
+        if ((field === 'type' || form.querySelector('[data-field="' + field + '"]')) && !validateField(field, true)) {
           valid = false;
         }
       });

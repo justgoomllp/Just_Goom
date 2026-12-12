@@ -20,10 +20,9 @@ class ServiceController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $type = $request->query('type');
 
         return view('front.users.services', [
-            'services' => $this->serviceService->listForUser($user, $type),
+            'services' => $this->serviceService->listForUser($user, 'service'),
             'stats' => $this->serviceService->statsForUser($user),
             'planQuota' => $this->planQuota($user, 'services'),
         ]);
@@ -44,7 +43,10 @@ class ServiceController extends Controller
             return $denied;
         }
 
-        $this->serviceService->store($request->user(), $request->validated());
+        $data = $request->validated();
+        $data['type'] = 'service';
+
+        $this->serviceService->store($request->user(), $data);
 
         return redirect()
             ->route('front.users.services')
@@ -54,6 +56,7 @@ class ServiceController extends Controller
     public function edit(Request $request, Service $service)
     {
         abort_unless($this->serviceService->belongsToUser($service, $request->user()), 404);
+        abort_unless($service->type === 'service', 404);
 
         return view('front.users.service-edit', compact('service'));
     }
@@ -61,8 +64,10 @@ class ServiceController extends Controller
     public function update(ServiceRequest $request, Service $service)
     {
         abort_unless($this->serviceService->belongsToUser($service, $request->user()), 404);
+        abort_unless($service->type === 'service', 404);
 
         $validated = $request->validated();
+        $validated['type'] = 'service';
 
         if (! $this->serviceService->hasChanges($service, $validated, $request->file('product_image'))) {
             return redirect()
@@ -80,6 +85,7 @@ class ServiceController extends Controller
     public function destroy(Request $request, Service $service)
     {
         abort_unless($this->serviceService->belongsToUser($service, $request->user()), 404);
+        abort_unless($service->type === 'service', 404);
 
         $this->serviceService->delete($request->user(), $service);
 

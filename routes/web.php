@@ -30,6 +30,7 @@ use App\Http\Controllers\Front\PaymentHistoryController;
 use App\Http\Controllers\Front\ProfileController;
 use App\Http\Controllers\Front\ProjectController;
 use App\Http\Controllers\Front\PublicProfileController;
+use App\Http\Controllers\Front\ProductController;
 use App\Http\Controllers\Front\ServiceController;
 use App\Http\Controllers\Front\RazorpayWebhookController;
 use App\Http\Controllers\Front\SubscriptionController;
@@ -171,7 +172,7 @@ Route::prefix('users')->name('front.users.')->middleware(['auth', 'front.user', 
     Route::get('/reviews', fn () => app(PageController::class)->userPage('reviews'))->name('reviews');
     Route::get('/review-view', fn () => app(PageController::class)->userPage('review-view'))->name('review-view');
 
-    // Services & Products
+    // Services
     Route::get('/service-add', [ServiceController::class, 'create'])->name('service-add');
     Route::get('/services', [ServiceController::class, 'index'])->name('services');
     Route::post('/services', [ServiceController::class, 'store'])->name('services.store');
@@ -180,6 +181,16 @@ Route::prefix('users')->name('front.users.')->middleware(['auth', 'front.user', 
     Route::delete('/services/{service}', [ServiceController::class, 'destroy'])->name('services.destroy');
     Route::redirect('/service-edit', '/users/services')->name('service-edit');
     Route::redirect('/service-form', '/users/services')->name('service-form');
+
+    // Products
+    Route::get('/product-add', [ProductController::class, 'create'])->name('product-add');
+    Route::get('/products', [ProductController::class, 'index'])->name('products');
+    Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+    Route::get('/products/{service}/edit', [ProductController::class, 'edit'])->name('products.edit');
+    Route::put('/products/{service}', [ProductController::class, 'update'])->name('products.update');
+    Route::delete('/products/{service}', [ProductController::class, 'destroy'])->name('products.destroy');
+    Route::redirect('/product-edit', '/users/products')->name('product-edit');
+    Route::redirect('/product-form', '/users/products')->name('product-form');
 
     // Projects
     Route::get('/projects', [ProjectController::class, 'index'])->name('projects');

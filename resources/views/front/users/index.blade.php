@@ -18,7 +18,14 @@
               <span>My Services</span>
             </div>
           </a>
-          <a href="{{ route('front.users.team') }}" class="user-stat-card yellow">
+          <a href="{{ route('front.users.products') }}" class="user-stat-card yellow">
+            <span class="user-stat-icon">📦</span>
+            <div class="user-stat-info">
+              <h3>{{ $stats['products'] ?? 0 }}</h3>
+              <span>My Products</span>
+            </div>
+          </a>
+          <a href="{{ route('front.users.team') }}" class="user-stat-card grey">
             <span class="user-stat-icon">👥</span>
             <div class="user-stat-info">
               <h3>{{ $stats['team'] }}</h3>
