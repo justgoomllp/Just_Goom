@@ -114,6 +114,7 @@ class UserService
         $data['status'] = $data['status'] ?? 1;
         $data['profile'] = $this->uploadProfile($data['profile'] ?? null);
         $data['email_verified_at'] = ! empty($data['email_verified']) ? now() : null;
+        $data = $this->normalizeSubCategories($data);
 
         if (($data['type'] ?? '') === 'agent') {
             if (empty($data['referral_code'])) {
@@ -146,6 +147,7 @@ class UserService
 
         $data['status'] = $data['status'] ?? 1;
         $data['email_verified_at'] = ! empty($data['email_verified']) ? ($user->email_verified_at ?? now()) : null;
+        $data = $this->normalizeSubCategories($data);
 
         if (isset($data['profile']) && $data['profile'] instanceof UploadedFile) {
             $this->deleteProfile($user->profile);
@@ -167,6 +169,20 @@ class UserService
         }
 
         return $user;
+    }
+
+    /**
+     * Sub categories are stored as a comma-separated list of ids (same format as
+     * front-end registration / profile), see User::subCategoryIds().
+     */
+    private function normalizeSubCategories(array $data): array
+    {
+        if (array_key_exists('sub_category_id', $data) && is_array($data['sub_category_id'])) {
+            $ids = array_values(array_unique(array_map('strval', $data['sub_category_id'])));
+            $data['sub_category_id'] = $ids === [] ? null : implode(',', $ids);
+        }
+
+        return $data;
     }
 
     public function updateProfile(User $user, array $data): User

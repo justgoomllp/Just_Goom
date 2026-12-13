@@ -86,6 +86,12 @@ function initRazorpayCheckout() {
       description: checkout.description,
       order_id: checkout.order_id,
       prefill: checkout.prefill || {},
+      // Keep the prefilled contact/email for Razorpay, but don't display them
+      // in the checkout (e.g. the "Using as +91 ..." row).
+      hidden: {
+        contact: true,
+        email: true
+      },
       notes: checkout.notes || {},
       theme: checkout.theme || { color: '#1A428A' },
       method: {

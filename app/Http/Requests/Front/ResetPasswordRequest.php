@@ -25,6 +25,7 @@ class ResetPasswordRequest extends FormRequest
             'token' => ['required', 'string'],
             'email' => ['required', 'email', 'max:191'],
             'password' => PasswordRules::required(),
+            'password_confirmation' => ['required', 'string'],
         ];
     }
 
@@ -36,6 +37,7 @@ class ResetPasswordRequest extends FormRequest
             ...PasswordRules::messages(),
             'password.required' => 'New password is required.',
             'password.confirmed' => 'New password confirmation does not match.',
+            'password_confirmation.required' => 'Please confirm your new password.',
         ];
     }
 }

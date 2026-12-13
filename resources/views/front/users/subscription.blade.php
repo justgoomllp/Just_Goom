@@ -259,5 +259,5 @@
 
 @push('scripts')
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-  <script src="{{ asset('front/assets/js/subscription-checkout.js') }}"></script>
+  <script src="{{ asset('front/assets/js/subscription-checkout.js') }}?v=2"></script>
 @endpush

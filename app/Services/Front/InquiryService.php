@@ -123,9 +123,21 @@ class InquiryService
             return;
         }
 
-        foreach ($recipients as $email) {
+        // Copy JustGoom once per inquiry (on the first company email only).
+        $ccEmail = strtolower(trim((string) config('mail.inquiry_cc')));
+        $ccEmail = filter_var($ccEmail, FILTER_VALIDATE_EMAIL) && ! $recipients->contains($ccEmail)
+            ? $ccEmail
+            : null;
+
+        foreach ($recipients as $index => $email) {
             try {
-                Mail::to($email)->send(new CompanyInquiryMail($inquiry, $user, $profile));
+                $mailer = Mail::to($email);
+
+                if ($index === 0 && $ccEmail) {
+                    $mailer->cc($ccEmail);
+                }
+
+                $mailer->send(new CompanyInquiryMail($inquiry, $user, $profile));
             } catch (Throwable $e) {
                 Log::error('Failed to send company inquiry email.', [
                     'user_id' => $user->id,

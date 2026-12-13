@@ -14,6 +14,10 @@
   .auth-resend-verification { margin-top: 16px; font-size: 13px; color: #5a6473; }
   .auth-resend-verification summary { cursor: pointer; color: #2563eb; font-weight: 500; }
   .auth-resend-form { margin-top: 12px; }
+  .password-input-wrap { position: relative; }
+  .password-input-wrap .form-input { padding-right: 64px; }
+  .password-visibility-toggle { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); border: 0; padding: 4px; background: transparent; color: #2563eb; font-size: 16px; cursor: pointer; }
+  .password-visibility-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 </style>
 @endpush
 
@@ -26,23 +30,6 @@
           <h1>Login</h1>
           <p class="text-muted" style="margin:8px 0 0;font-size:14px;">Customers sign in with email. Agents can use email or Agent ID.</p>
         </div>
-        @if (session('info') || session('success'))
-          <div class="auth-alert-error" style="background:#e8f6ef;color:#1e7a46;border-color:#b7e0c8;">
-            <p>{{ session('info') ?: session('success') }}</p>
-          </div>
-        @endif
-        @if (session('error'))
-          <div class="auth-alert-error">
-            <p>{{ session('error') }}</p>
-          </div>
-        @endif
-        @if ($errors->any() && ! $errors->has('login') && ! $errors->has('email') && ! $errors->has('password'))
-          <div class="auth-alert-error">
-            @foreach ($errors->all() as $error)
-              <p>{{ $error }}</p>
-            @endforeach
-          </div>
-        @endif
         <form class="auth-form auth-form-compact" method="POST" action="{{ route('front.login.submit') }}">
           @csrf
           <div class="form-group" data-field="login">
@@ -52,7 +39,10 @@
           </div>
           <div class="form-group" data-field="password">
             <label for="loginPassword">Password <span class="req">*</span></label>
-            <input type="password" id="loginPassword" name="password" class="form-input @error('password') is-invalid @enderror" placeholder="Enter your password">
+            <div class="password-input-wrap">
+              <input type="password" id="loginPassword" name="password" class="form-input @error('password') is-invalid @enderror" placeholder="Enter your password">
+              <button type="button" class="password-visibility-toggle" data-password-toggle="loginPassword" aria-controls="loginPassword" aria-label="Show password" aria-pressed="false"><i class="fa fa-eye" aria-hidden="true"></i></button>
+            </div>
             <span class="field-error">@error('password'){{ $message }}@enderror</span>
           </div>
           <div class="auth-options">
@@ -81,3 +71,21 @@
     </div>
   </section>
 @endsection
+
+@push('scripts')
+<script>
+  document.querySelectorAll('[data-password-toggle]').forEach(function (toggle) {
+    toggle.addEventListener('click', function () {
+      var password = document.getElementById(toggle.getAttribute('data-password-toggle'));
+      var icon = toggle.querySelector('i');
+      var isVisible = password.type === 'text';
+
+      password.type = isVisible ? 'password' : 'text';
+      icon.classList.toggle('fa-eye', isVisible);
+      icon.classList.toggle('fa-eye-slash', !isVisible);
+      toggle.setAttribute('aria-label', (isVisible ? 'Show' : 'Hide') + ' password');
+      toggle.setAttribute('aria-pressed', String(!isVisible));
+    });
+  });
+</script>
+@endpush

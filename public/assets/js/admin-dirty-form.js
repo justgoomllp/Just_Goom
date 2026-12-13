@@ -34,6 +34,12 @@
             }).join('|');
         }
 
+        if (field.tagName === 'SELECT' && field.multiple) {
+            return Array.prototype.map.call(field.selectedOptions, function (option) {
+                return String(option.value || '').trim();
+            }).sort().join(',');
+        }
+
         if (field.tagName === 'SELECT' && field.hasAttribute('data-selected')) {
             var expected = String(field.getAttribute('data-selected') || '').trim();
             var current = String(field.value || '').trim();

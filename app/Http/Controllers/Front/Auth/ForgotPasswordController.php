@@ -25,30 +25,34 @@ class ForgotPasswordController extends Controller
             ->where('email', $email)
             ->first();
 
-        if ($user) {
-            try {
-                $status = Password::sendResetLink(['email' => $user->email]);
-            } catch (Throwable $e) {
-                Log::error('Password reset email failed.', [
-                    'user_id' => $user->id,
-                    'email' => $user->email,
-                    'message' => $e->getMessage(),
-                ]);
+        if (! $user) {
+            return back()
+                ->with('error', 'This email address is not registered.')
+                ->withInput(['email' => $email]);
+        }
 
-                return back()
-                    ->with('error', 'We could not send the password reset email. Please try again later or contact support.')
-                    ->withInput(['email' => $email]);
-            }
+        try {
+            $status = Password::sendResetLink(['email' => $user->email]);
+        } catch (Throwable $e) {
+            Log::error('Password reset email failed.', [
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'message' => $e->getMessage(),
+            ]);
 
-            if ($status === Password::RESET_THROTTLED) {
-                return back()
-                    ->with('error', 'Please wait a minute before requesting another reset link.')
-                    ->withInput(['email' => $email]);
-            }
+            return back()
+                ->with('error', 'We could not send the password reset email. Please try again later or contact support.')
+                ->withInput(['email' => $email]);
+        }
+
+        if ($status === Password::RESET_THROTTLED) {
+            return back()
+                ->with('error', 'Please wait a minute before requesting another reset link.')
+                ->withInput(['email' => $email]);
         }
 
         return back()
-            ->with('success', 'If an account exists for that email, we sent a password reset link.')
+            ->with('success', 'A password reset link has been sent to your email address. Please check your inbox.')
             ->withInput(['email' => $email]);
     }
 }

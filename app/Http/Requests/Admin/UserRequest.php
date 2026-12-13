@@ -24,7 +24,10 @@ class UserRequest extends FormRequest
         $this->merge([
             'status' => $this->input('status', 1),
             'category_id' => $this->category_id ?: null,
-            'sub_category_id' => $this->sub_category_id ?: null,
+            'sub_category_id' => array_values(array_unique(array_filter(
+                array_map(static fn ($id) => trim((string) $id), (array) $this->input('sub_category_id', [])),
+                static fn ($id) => $id !== ''
+            ))),
             'email_verified' => $this->boolean('email_verified'),
             'fname' => trim((string) $this->input('fname', '')),
             'lname' => trim((string) $this->input('lname', '')),
@@ -58,8 +61,9 @@ class UserRequest extends FormRequest
             'state' => ['required', 'string', 'max:100'],
             'city' => ['required', 'string', 'max:100'],
             'category_id' => ['nullable', 'exists:categories,id'],
-            'sub_category_id' => [
-                'nullable',
+            'sub_category_id' => ['nullable', 'array'],
+            'sub_category_id.*' => [
+                'integer',
                 Rule::exists('sub_categories', 'id')->where(function ($query) {
                     if ($this->input('category_id')) {
                         $query->where('category_id', $this->input('category_id'));
@@ -115,7 +119,7 @@ class UserRequest extends FormRequest
             'state.required' => 'Please select a state.',
             'city.required' => 'Please select a city.',
             'category_id.exists' => 'Selected category is invalid.',
-            'sub_category_id.exists' => 'Selected sub category does not belong to the chosen category.',
+            'sub_category_id.*.exists' => 'Selected sub category does not belong to the chosen category.',
         ];
     }
 

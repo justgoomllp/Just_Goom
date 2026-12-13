@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Front\StorePublicInquiryRequest;
+use App\Models\CompanyProfile;
+use App\Models\User;
 use App\Services\Front\CategoryCatalogService;
 use App\Services\Front\DocumentService;
 use App\Services\Front\InquiryService;
@@ -46,6 +48,14 @@ class PublicProfileController extends Controller
     {
         $profile = $this->listingService->findPublicProfile($slug);
         $user = $profile->user;
+        $isOwner = auth()->check() && auth()->id() === $user->id;
+
+        // Payment pending (no active plan from a verified payment): show only the basic
+        // profile. Premium content is never loaded, so it cannot leak via the page source
+        // or a direct #section link. Unlocks automatically once a payment is verified.
+        if (! $user->hasActivePlan()) {
+            return view('front.pages.profile', $this->basicProfileViewData($profile, $user, $isOwner));
+        }
 
         $teams = $this->teamService->listForPublicProfile($user);
         $services = $this->serviceService->listForPublicProfile($user, 'service');
@@ -87,30 +97,67 @@ class PublicProfileController extends Controller
             ->take(6)
             ->values();
 
+        return view('front.pages.profile', array_merge(
+            $this->commonProfileViewData($profile, $user, $isOwner),
+            [
+                'teams' => $teams,
+                'services' => $services,
+                'products' => $products,
+                'documents' => $documents,
+                'projects' => $projects,
+                'articles' => $articles,
+                'offers' => $offers,
+                'videos' => $videos,
+                'activities' => $activities,
+                'isPaymentPending' => false,
+            ]
+        ));
+    }
+
+    /**
+     * View data for a profile whose payment is still pending: basic company
+     * information only, with every premium collection left empty.
+     *
+     * @return array<string, mixed>
+     */
+    private function basicProfileViewData(CompanyProfile $profile, User $user, bool $isOwner): array
+    {
+        $user->setRelation('projects', collect());
+
+        return array_merge($this->commonProfileViewData($profile, $user, $isOwner), [
+            'teams' => collect(),
+            'services' => collect(),
+            'products' => collect(),
+            'documents' => collect(),
+            'projects' => collect(),
+            'articles' => collect(),
+            'offers' => collect(),
+            'videos' => collect(),
+            'activities' => collect(),
+            'isPaymentPending' => true,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function commonProfileViewData(CompanyProfile $profile, User $user, bool $isOwner): array
+    {
         $completion = $this->profileService->completion($user);
 
-        return view('front.pages.profile', [
+        return [
             'profile' => $profile,
             'user' => $user,
-            'teams' => $teams,
-            'services' => $services,
-            'products' => $products,
-            'documents' => $documents,
-            'projects' => $projects,
-            'articles' => $articles,
-            'offers' => $offers,
-            'videos' => $videos,
-            'activities' => $activities,
             'bannerUrl' => \App\Support\ProfileBanner::categoryUrl($user->category->slug ?? ''),
             'completionPercent' => $completion['percent'],
             'completionLevel' => $completion['level'],
             'planName' => $this->profileService->planName($user),
-            'isOwner' => auth()->check() && auth()->id() === $user->id,
+            'isOwner' => $isOwner,
             'profileUrl' => route('front.profile.show', $profile->slug),
             'qrUrl' => route('front.profile.qr', ['slug' => $profile->slug, 'size' => 180]),
             'qrDownloadUrl' => route('front.profile.qr', ['slug' => $profile->slug, 'size' => 400]),
             'justgoomLogoUrl' => asset('front/assets/images/justgoom-logo.png'),
-        ]);
+        ];
     }
 
     public function storeInquiry(StorePublicInquiryRequest $request, string $slug, InquiryService $inquiryService)
@@ -118,6 +165,18 @@ class PublicProfileController extends Controller
         $profile = $this->listingService->findPublicProfile($slug);
         $user = $profile->user;
         $successMessage = 'Thank you. Your inquiry has been sent.';
+
+        if (! $user->hasActivePlan()) {
+            $message = 'This business profile is awaiting payment confirmation. Contact features will be available once payment is verified.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 403);
+            }
+
+            return redirect()
+                ->route('front.profile.show', $profile->slug)
+                ->with('error', $message);
+        }
 
         if (auth()->check() && (int) auth()->id() === (int) $user->id) {
             $message = 'You cannot send an inquiry to your own profile.';

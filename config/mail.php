@@ -115,6 +115,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Inquiry CC Address
+    |--------------------------------------------------------------------------
+    |
+    | JustGoom mailbox copied on every public-profile inquiry email sent to a
+    | company. Defaults to the "from" address (info@justgoom.com).
+    |
+    */
+
+    'inquiry_cc' => env('MAIL_INQUIRY_CC_ADDRESS', env('MAIL_FROM_ADDRESS')),
+
+    /*
+    |--------------------------------------------------------------------------
     | Markdown Mail Settings
     |--------------------------------------------------------------------------
     |

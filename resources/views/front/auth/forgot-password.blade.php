@@ -23,23 +23,6 @@
           <h1>Forgot password</h1>
           <p class="text-muted" style="margin:8px 0 0;font-size:14px;">Enter the email on your customer or agent account. We will send a reset link if it matches an account.</p>
         </div>
-        @if (session('info') || session('success'))
-          <div class="auth-alert-error" style="background:#e8f6ef;color:#1e7a46;border-color:#b7e0c8;">
-            <p>{{ session('info') ?: session('success') }}</p>
-          </div>
-        @endif
-        @if (session('error'))
-          <div class="auth-alert-error">
-            <p>{{ session('error') }}</p>
-          </div>
-        @endif
-        @if ($errors->any() && ! $errors->has('email'))
-          <div class="auth-alert-error">
-            @foreach ($errors->all() as $error)
-              <p>{{ $error }}</p>
-            @endforeach
-          </div>
-        @endif
         <form class="auth-form auth-form-compact" method="POST" action="{{ route('front.password.email') }}">
           @csrf
           <div class="form-group" data-field="email">

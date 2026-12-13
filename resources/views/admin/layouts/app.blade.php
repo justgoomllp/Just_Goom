@@ -45,7 +45,7 @@
     <script src="{{ asset('assets/js/todolist.js') }}"></script>
     <script src="{{ asset('assets/js/admin-ui.js') }}"></script>
     <script src="{{ asset('assets/js/admin-validate.js') }}"></script>
-    <script src="{{ asset('assets/js/admin-dirty-form.js') }}"></script>
+    <script src="{{ asset('assets/js/admin-dirty-form.js') }}?v=2"></script>
     @stack('scripts')
 </body>
 </html>

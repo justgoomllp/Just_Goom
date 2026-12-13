@@ -42,7 +42,43 @@
   $companyPhone = preg_replace('/\D+/', '', (string) ($profile->phone ?? ''));
   $whatsappPhone = preg_replace('/\D+/', '', (string) ($profile->whatsapp_no ?: $profile->phone ?? ''));
   $telUrl = $companyPhone !== '' ? 'tel:+91'.$companyPhone : null;
+  // Payment pending: only basic company info is public; premium sections are locked.
+  $isPaymentPending = (bool) ($isPaymentPending ?? false);
+  if ($isPaymentPending) {
+    $telUrl = null;
+    $whatsappPhone = '';
+  }
+  $lockIconSvg = '<svg class="profile-lock-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>';
 @endphp
+
+@if($isPaymentPending)
+  @push('styles')
+    <style>
+      .profile-pending-notice { background: var(--accent-light); border-bottom: 1px solid #fcd9a8; }
+      .profile-pending-notice-inner { display: flex; align-items: flex-start; gap: 14px; padding-top: 16px; padding-bottom: 16px; }
+      .profile-pending-notice-icon { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: #fff; }
+      .profile-pending-notice-body { flex: 1 1 auto; min-width: 0; }
+      .profile-pending-notice h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--primary-dark); }
+      .profile-pending-notice p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text); }
+      .profile-pending-notice-cta { flex: 0 0 auto; align-self: center; }
+      .profile-tabs button.is-locked { color: var(--text-light); cursor: not-allowed; display: inline-flex; align-items: center; gap: 6px; }
+      .profile-tabs button.is-locked:hover { color: var(--text-light); background: #f8fafc; }
+      .profile-tabs button.is-locked.active { color: var(--text-muted); border-bottom-color: var(--border); }
+      .profile-lock-icon { flex-shrink: 0; vertical-align: -2px; }
+      .profile-locked-card { text-align: center; padding: 40px 24px; background: repeating-linear-gradient(135deg, #fff, #fff 12px, #f8fafc 12px, #f8fafc 24px); }
+      .profile-locked-card .profile-locked-badge { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--primary-light); color: var(--primary); }
+      .profile-locked-card .profile-locked-badge .profile-lock-icon { width: 24px; height: 24px; }
+      .profile-locked-card h3 { margin: 0 0 6px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 8px; }
+      .profile-locked-card p { margin: 0 auto; max-width: 460px; font-size: 14px; color: var(--text-muted); line-height: 1.55; }
+      .profile-locked-card--compact { padding: 28px 20px; }
+      @media (max-width: 640px) {
+        .profile-pending-notice-inner { flex-wrap: wrap; }
+        .profile-pending-notice-cta { width: 100%; }
+        .profile-pending-notice-cta .btn { width: 100%; }
+      }
+    </style>
+  @endpush
+@endif
 
 @section('content')
   <section class="profile-hero">
@@ -70,7 +106,7 @@
                   {{ $location }}
                 </span>
               @endif
-              @if($websiteUrl)
+              @if($websiteUrl && ! $isPaymentPending)
                 <a href="{{ $websiteUrl }}" target="_blank" rel="noopener" class="profile-meta-item">
                   <svg class="profile-meta-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
                   {{ parse_url($websiteUrl, PHP_URL_HOST) ?: $profile->social_website }}
@@ -101,7 +137,11 @@
     </div>
   </section>
 
-  @if($telUrl || $whatsappPhone !== '' || !$isOwner)
+  @if($isPaymentPending)
+    @include('front.partials.profile-payment-pending-notice')
+  @endif
+
+  @if(! $isPaymentPending && ($telUrl || $whatsappPhone !== '' || !$isOwner))
     <div class="profile-cta-strip">
       <div class="container">
         @if($telUrl)
@@ -119,18 +159,18 @@
     <div class="container">
       <nav class="profile-tabs" id="profileTabs" aria-label="Profile sections">
         <button type="button" class="active" data-tab="overview">Overview</button>
-        <button type="button" data-tab="services">Services</button>
-        <button type="button" data-tab="product">Products</button>
+        <button type="button" data-tab="services"@if($isPaymentPending) class="is-locked" aria-disabled="true" title="Available once payment is verified"@endif>{!! $isPaymentPending ? $lockIconSvg : '' !!}Services</button>
+        <button type="button" data-tab="product"@if($isPaymentPending) class="is-locked" aria-disabled="true" title="Available once payment is verified"@endif>{!! $isPaymentPending ? $lockIconSvg : '' !!}Products</button>
         @php
           $profileProjectSection = \App\Support\ProjectSection::forUser($user);
           $profileProjectsTabLabel = \App\Support\ProjectSection::pluralLabel($profileProjectSection);
         @endphp
-        <button type="button" data-tab="projects">{{ $profileProjectsTabLabel }}</button>
-        <button type="button" data-tab="documents">Documents</button>
-        <button type="button" data-tab="videos">Videos</button>
-        <button type="button" data-tab="blog">My Blog</button>
-        <button type="button" data-tab="offers">My Advertisement</button>
-        <button type="button" data-tab="contact">Contact Us</button>
+        <button type="button" data-tab="projects"@if($isPaymentPending) class="is-locked" aria-disabled="true" title="Available once payment is verified"@endif>{!! $isPaymentPending ? $lockIconSvg : '' !!}{{ $profileProjectsTabLabel }}</button>
+        <button type="button" data-tab="documents"@if($isPaymentPending) class="is-locked" aria-disabled="true" title="Available once payment is verified"@endif>{!! $isPaymentPending ? $lockIconSvg : '' !!}Documents</button>
+        <button type="button" data-tab="videos"@if($isPaymentPending) class="is-locked" aria-disabled="true" title="Available once payment is verified"@endif>{!! $isPaymentPending ? $lockIconSvg : '' !!}Videos</button>
+        <button type="button" data-tab="blog"@if($isPaymentPending) class="is-locked" aria-disabled="true" title="Available once payment is verified"@endif>{!! $isPaymentPending ? $lockIconSvg : '' !!}My Blog</button>
+        <button type="button" data-tab="offers"@if($isPaymentPending) class="is-locked" aria-disabled="true" title="Available once payment is verified"@endif>{!! $isPaymentPending ? $lockIconSvg : '' !!}My Advertisement</button>
+        <button type="button" data-tab="contact"@if($isPaymentPending) class="is-locked" aria-disabled="true" title="Available once payment is verified"@endif>{!! $isPaymentPending ? $lockIconSvg : '' !!}Contact Us</button>
       </nav>
     </div>
   </div>
@@ -151,10 +191,10 @@
         <h3>Info</h3>
         <ul class="profile-info-list">
           <li><span>Full Name :</span><strong>{{ $profile->company_name }}</strong></li>
-          @if($profile->phone)
+          @if($profile->phone && ! $isPaymentPending)
             <li><span>Mobile :</span><strong><a href="tel:+91{{ $companyPhone }}">+91 {{ $profile->phone }}</a></strong></li>
           @endif
-          @if($profile->email)
+          @if($profile->email && ! $isPaymentPending)
             <li><span>E-mail :</span><strong><a href="mailto:{{ $profile->email }}">{{ $profile->email }}</a></strong></li>
           @endif
         </ul>
@@ -256,6 +296,7 @@
                 <strong>Private Limited</strong>
               </div>
             </div>
+            @unless($isPaymentPending)
             <div class="quick-info-item">
               <span class="quick-info-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
@@ -265,6 +306,7 @@
                 <strong>{{ $profile->social_website ?: '-' }}</strong>
               </div>
             </div>
+            @endunless
           </div>
 
           @php
@@ -279,7 +321,7 @@
               ? (Str::startsWith($profile->social_linkedin, ['http://', 'https://']) ? $profile->social_linkedin : 'https://'.$profile->social_linkedin)
               : null;
           @endphp
-          @if($savedHours !== [] || $hasPortfolio)
+          @if(! $isPaymentPending && ($savedHours !== [] || $hasPortfolio))
             <div class="profile-about-extras">
               @if($savedHours !== [])
                 <div class="profile-trade-card profile-about-hours">
@@ -358,6 +400,9 @@
           @endif
         </div>
 
+        @if($isPaymentPending)
+          @include('front.partials.profile-locked-section', ['lockedTitle' => 'Team', 'compact' => true])
+        @else
         <div class="profile-card profile-team-card">
           <div class="profile-team-header">
             <h3>Team <span class="profile-section-count">({{ $teams->count() }})</span></h3>
@@ -412,6 +457,7 @@
             <p class="profile-empty-note">No team members added yet.</p>
           @endif
         </div>
+        @endif
       </div>
 
       <div class="profile-tab-pane" data-pane="activities">
@@ -432,6 +478,22 @@
         </div>
       </div>
 
+      @if($isPaymentPending)
+        @foreach([
+          'services' => 'Services',
+          'product' => 'Products',
+          'projects' => $profileProjectsTabLabel,
+          'documents' => 'Documents',
+          'videos' => 'Videos',
+          'blog' => 'My Blog',
+          'offers' => 'My Advertisement',
+          'contact' => 'Contact Us',
+        ] as $lockedPane => $lockedTitle)
+          <div class="profile-tab-pane" data-pane="{{ $lockedPane }}"@if(in_array($lockedPane, ['offers', 'contact'], true)) id="{{ $lockedPane }}"@endif>
+            @include('front.partials.profile-locked-section', ['lockedTitle' => $lockedTitle])
+          </div>
+        @endforeach
+      @else
       <div class="profile-tab-pane" data-pane="services">
         <div class="profile-card">
           <h3>Services <span class="profile-section-count">({{ $services->count() }})</span></h3>
@@ -1298,6 +1360,7 @@
             </aside>
         </div>
       </div>
+      @endif
     </main>
   </div>
 
@@ -1305,7 +1368,7 @@
     <a href="{{ route('front.users.profile') }}" class="profile-fab" aria-label="Edit profile">&#9881;</a>
   @endif
 
-  @unless($isOwner)
+  @unless($isOwner || $isPaymentPending)
     <div class="profile-inquiry-modal" id="profileInquiryModal" hidden>
       <div class="profile-inquiry-modal-backdrop js-inquiry-modal-close"></div>
       <div class="profile-inquiry-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="profileInquiryModalTitle">

@@ -157,18 +157,32 @@
     </div>
     <div class="col-md-6">
         <div class="form-group">
-            <label for="sub_category_id">Sub Category</label>
-            <select name="sub_category_id" id="sub_category_id" class="form-control @error('sub_category_id') is-invalid @enderror">
-                <option value="">Select sub category</option>
-                @foreach ($subCategories as $subCategory)
-                    <option value="{{ $subCategory->id }}" data-category="{{ $subCategory->category_id }}" {{ (string) old('sub_category_id', $user->sub_category_id ?? '') === (string) $subCategory->id ? 'selected' : '' }}>
-                        {{ $subCategory->name }}
-                    </option>
-                @endforeach
-            </select>
-            @error('sub_category_id')
-                <div class="invalid-feedback">{{ $message }}</div>
-            @enderror
+            @php
+                $selectedSubCategoryIds = array_map('strval', (array) old(
+                    'sub_category_id',
+                    ! empty($user) ? $user->subCategoryIds() : []
+                ));
+                $subCategoryError = $errors->first('sub_category_id') ?: $errors->first('sub_category_id.*');
+            @endphp
+            <label for="subCategoryTrigger">Sub Category</label>
+            <div class="admin-ms" id="subCategoryMs">
+                <button type="button" id="subCategoryTrigger" class="form-control admin-ms-trigger {{ $subCategoryError ? 'is-invalid' : '' }}" aria-haspopup="listbox" aria-expanded="false">
+                    <span class="admin-ms-text">None selected</span>
+                    <span class="admin-ms-chevron" aria-hidden="true"></span>
+                </button>
+                <div class="admin-ms-dropdown" hidden>
+                    <div class="admin-ms-list" role="listbox" aria-multiselectable="true"></div>
+                </div>
+                {{-- Source of truth that is submitted; the dropdown above drives it. --}}
+                <select name="sub_category_id[]" id="sub_category_id" multiple class="d-none" tabindex="-1" aria-hidden="true">
+                    @foreach ($subCategories as $subCategory)
+                        <option value="{{ $subCategory->id }}" data-category="{{ $subCategory->category_id }}" {{ in_array((string) $subCategory->id, $selectedSubCategoryIds, true) ? 'selected' : '' }}>{{ $subCategory->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            @if ($subCategoryError)
+                <div class="invalid-feedback d-block">{{ $subCategoryError }}</div>
+            @endif
         </div>
     </div>
 </div>
@@ -204,6 +218,26 @@
     <a href="{{ route('admin.users.index') }}" class="btn btn-light">Cancel</a>
 </div>
 
+@push('styles')
+    <style>
+        .admin-ms { position: relative; }
+        .admin-ms-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
+        .admin-ms-trigger:disabled { cursor: not-allowed; background-color: #e9ecef; }
+        .admin-ms-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #6c757d; }
+        .admin-ms.has-value .admin-ms-text { color: inherit; font-weight: 500; }
+        .admin-ms-chevron { flex-shrink: 0; width: 9px; height: 9px; border-right: 1.5px solid #6c757d; border-bottom: 1.5px solid #6c757d; transform: rotate(45deg) translateY(-2px); transition: transform .2s ease; }
+        .admin-ms.is-open .admin-ms-chevron { transform: rotate(225deg) translateY(-1px); }
+        .admin-ms-dropdown { position: absolute; z-index: 1050; top: calc(100% + 4px); left: 0; right: 0; background: #fff; border: 1px solid #dee2e6; border-radius: 6px; box-shadow: 0 8px 24px rgba(15, 23, 42, .12); }
+        .admin-ms-dropdown[hidden] { display: none; }
+        .admin-ms-list { max-height: 260px; overflow-y: auto; padding: 6px 0; }
+        .admin-ms-option { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 16px; font-size: 0.875rem; line-height: 1.4; color: #343a40; cursor: pointer; user-select: none; }
+        .admin-ms-option:hover { background: #f4f6fa; }
+        .admin-ms-option input { width: 16px; height: 16px; margin: 0; flex-shrink: 0; cursor: pointer; }
+        .admin-ms-option-all { font-weight: 600; border-bottom: 1px solid #eef0f4; }
+        .admin-ms-empty { padding: 12px 16px; font-size: 0.875rem; color: #6c757d; text-align: center; }
+    </style>
+@endpush
+
 @push('scripts')
     <script>
         (function () {
@@ -223,26 +257,135 @@
             }
 
             if (categorySelect && subCategorySelect) {
-                function filterSubCategories() {
+                // Checkbox dropdown (same behaviour as the front-end register form) driving the
+                // hidden <select multiple>, which is what gets submitted.
+                var msWrap = document.getElementById('subCategoryMs');
+                var msTrigger = document.getElementById('subCategoryTrigger');
+                var msText = msWrap.querySelector('.admin-ms-text');
+                var msDropdown = msWrap.querySelector('.admin-ms-dropdown');
+                var msList = msWrap.querySelector('.admin-ms-list');
+
+                function notifyChange() {
+                    subCategorySelect.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+
+                function visibleOptions() {
                     var categoryId = categorySelect.value;
-                    var options = subCategorySelect.querySelectorAll('option');
-
-                    options.forEach(function (option) {
-                        if (!option.value) {
-                            option.hidden = false;
-                            return;
-                        }
-
-                        option.hidden = categoryId && option.dataset.category !== categoryId;
+                    return Array.prototype.filter.call(subCategorySelect.options, function (option) {
+                        return !!categoryId && option.dataset.category === categoryId;
                     });
+                }
 
-                    if (subCategorySelect.selectedOptions[0] && subCategorySelect.selectedOptions[0].hidden) {
-                        subCategorySelect.value = '';
+                function closeDropdown() {
+                    msWrap.classList.remove('is-open');
+                    msDropdown.hidden = true;
+                    msTrigger.setAttribute('aria-expanded', 'false');
+                }
+
+                function syncTriggerText() {
+                    var selected = visibleOptions().filter(function (option) { return option.selected; });
+                    msWrap.classList.toggle('has-value', selected.length > 0);
+
+                    if (!categorySelect.value) {
+                        msText.textContent = 'Select category first';
+                    } else if (selected.length === 0) {
+                        msText.textContent = 'None selected';
+                    } else if (selected.length === 1) {
+                        msText.textContent = selected[0].text;
+                    } else {
+                        msText.textContent = selected[0].text + ' +' + (selected.length - 1);
                     }
                 }
 
-                categorySelect.addEventListener('change', filterSubCategories);
-                filterSubCategories();
+                function syncSelectAll() {
+                    var all = msList.querySelector('.admin-ms-option-all input');
+                    if (!all) return;
+                    var options = visibleOptions();
+                    var checked = options.filter(function (option) { return option.selected; }).length;
+                    all.checked = options.length > 0 && checked === options.length;
+                    all.indeterminate = checked > 0 && checked < options.length;
+                }
+
+                function makeOption(text, className, checked, onChange) {
+                    var label = document.createElement('label');
+                    label.className = 'admin-ms-option ' + className;
+                    var checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = checked;
+                    // No name: these boxes are UI only and must not be submitted or tracked.
+                    checkbox.addEventListener('change', function (event) {
+                        event.stopPropagation();
+                        onChange(checkbox.checked);
+                    });
+                    var span = document.createElement('span');
+                    span.textContent = text;
+                    label.appendChild(checkbox);
+                    label.appendChild(span);
+                    return label;
+                }
+
+                function renderList() {
+                    var categoryId = categorySelect.value;
+
+                    // Drop selections that don't belong to the chosen category.
+                    Array.prototype.forEach.call(subCategorySelect.options, function (option) {
+                        if (option.selected && option.dataset.category !== categoryId) {
+                            option.selected = false;
+                        }
+                    });
+
+                    msList.innerHTML = '';
+                    msTrigger.disabled = !categoryId;
+                    if (!categoryId) closeDropdown();
+
+                    var options = visibleOptions();
+                    if (categoryId && options.length === 0) {
+                        var empty = document.createElement('div');
+                        empty.className = 'admin-ms-empty';
+                        empty.textContent = 'No sub categories found';
+                        msList.appendChild(empty);
+                    } else if (options.length) {
+                        msList.appendChild(makeOption('Select all', 'admin-ms-option-all', false, function (checked) {
+                            options.forEach(function (option) { option.selected = checked; });
+                            msList.querySelectorAll('.admin-ms-option-item input').forEach(function (cb) { cb.checked = checked; });
+                            syncTriggerText();
+                            syncSelectAll();
+                            notifyChange();
+                        }));
+
+                        options.forEach(function (option) {
+                            msList.appendChild(makeOption(option.text, 'admin-ms-option-item', option.selected, function (checked) {
+                                option.selected = checked;
+                                syncTriggerText();
+                                syncSelectAll();
+                                notifyChange();
+                            }));
+                        });
+                    }
+
+                    syncTriggerText();
+                    syncSelectAll();
+                }
+
+                msTrigger.addEventListener('click', function () {
+                    if (msTrigger.disabled) return;
+                    var open = msDropdown.hidden;
+                    msWrap.classList.toggle('is-open', open);
+                    msDropdown.hidden = !open;
+                    msTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+                });
+                document.addEventListener('click', function (event) {
+                    if (!msWrap.contains(event.target)) closeDropdown();
+                });
+                document.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape') closeDropdown();
+                });
+
+                categorySelect.addEventListener('change', function () {
+                    renderList();
+                    notifyChange();
+                });
+                renderList();
                 notifyHydrated();
             }
 
