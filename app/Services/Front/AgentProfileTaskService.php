@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * 48-hour exclusive profile window, Open pool, Approve lock, Green completion.
+ * Exclusive profile (no time limit), Open pool (agent declined), Approve lock, Green completion.
  *
  * @author KP PATEL
  */
@@ -34,7 +34,6 @@ class AgentProfileTaskService
                 'source_agent_id' => $sourceId,
                 'assigned_agent_id' => $sourceId,
                 'status' => AgentProfileTask::STATUS_EXCLUSIVE,
-                'exclusive_until' => ($customer->created_at ?? now())->copy()->addHours(AgentProfileTask::EXCLUSIVE_HOURS),
             ]
         );
 
@@ -53,33 +52,7 @@ class AgentProfileTaskService
             return $this->markGreen($task);
         }
 
-        if (
-            $task->status === AgentProfileTask::STATUS_EXCLUSIVE
-            && $task->exclusive_until
-            && $task->exclusive_until->lte(now())
-        ) {
-            $task->update([
-                'status' => AgentProfileTask::STATUS_OPEN,
-                'assigned_agent_id' => null,
-                'opened_at' => $task->opened_at ?? now(),
-            ]);
-        }
-
         return $task->fresh();
-    }
-
-    public function expireExclusive(): int
-    {
-        return AgentProfileTask::query()
-            ->where('status', AgentProfileTask::STATUS_EXCLUSIVE)
-            ->whereNotNull('exclusive_until')
-            ->where('exclusive_until', '<=', now())
-            ->update([
-                'status' => AgentProfileTask::STATUS_OPEN,
-                'assigned_agent_id' => null,
-                'opened_at' => now(),
-                'updated_at' => now(),
-            ]);
     }
 
     public function markGreen(AgentProfileTask $task): AgentProfileTask
@@ -194,7 +167,6 @@ class AgentProfileTaskService
 
     public function openProfiles(User $agent, int $perPage = 12): LengthAwarePaginator
     {
-        $this->expireExclusive();
 
         $paginator = $this->adminAssignedProfilesQuery($agent)
             ->with(['customer.companyProfile', 'sourceAgent'])
@@ -221,7 +193,6 @@ class AgentProfileTaskService
 
     public function openCount(?User $agent = null): int
     {
-        $this->expireExclusive();
 
         if (! $agent) {
             return 0;
@@ -263,12 +234,14 @@ class AgentProfileTaskService
 
         $task = AgentProfileTask::query()->firstOrNew(['customer_id' => $customer->id]);
 
+        // Admin assignment locks the profile to the chosen agent until the
+        // admin assigns someone else.
         if (! $task->exists) {
             $task->fill([
                 'source_agent_id' => $agent->id,
                 'assigned_agent_id' => $agent->id,
-                'status' => AgentProfileTask::STATUS_EXCLUSIVE,
-                'exclusive_until' => ($customer->created_at ?? now())->copy()->addHours(AgentProfileTask::EXCLUSIVE_HOURS),
+                'status' => AgentProfileTask::STATUS_LOCKED,
+                'locked_at' => now(),
             ])->save();
 
             return $task->fresh();
@@ -283,13 +256,10 @@ class AgentProfileTaskService
         }
 
         $updates['assigned_agent_id'] = $agent->id;
-
-        if ($task->status === AgentProfileTask::STATUS_OPEN) {
-            $updates['status'] = AgentProfileTask::STATUS_EXCLUSIVE;
-            $updates['exclusive_until'] = now()->addHours(AgentProfileTask::EXCLUSIVE_HOURS);
-            $updates['opened_at'] = null;
-            $updates['declined_at'] = null;
-        }
+        $updates['status'] = AgentProfileTask::STATUS_LOCKED;
+        $updates['locked_at'] = now();
+        $updates['opened_at'] = null;
+        $updates['declined_at'] = null;
 
         $task->update($updates);
 

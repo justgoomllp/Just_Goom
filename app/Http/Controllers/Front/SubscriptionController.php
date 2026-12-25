@@ -23,7 +23,7 @@ class SubscriptionController extends Controller
         $user = $request->user();
         $plans = Plan::query()
             ->whereIn('name', PricingCatalog::purchasableNames())
-            ->orderBy('rate')
+            ->orderBy('india_rate')
             ->get();
 
         $currentUserPlan = $this->payments->currentUserPlan($user);
@@ -40,6 +40,7 @@ class SubscriptionController extends Controller
         ];
 
         return view('front.users.subscription', [
+            'region' => Plan::regionForUser($user),
             'plans' => $plans,
             'currentPlan' => $currentPlan,
             'currentUserPlan' => $currentUserPlan,
@@ -48,7 +49,6 @@ class SubscriptionController extends Controller
             'comparisonRows' => PricingCatalog::comparisonRows(),
             'uploadLimitRows' => PricingCatalog::uploadLimitRows(),
             'addons' => PricingCatalog::addons(),
-            'inrToUsd' => PricingCatalog::USD_RATE,
             'razorpayTestMode' => str_starts_with((string) config('services.razorpay.key'), 'rzp_test_'),
         ]);
     }

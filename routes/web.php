@@ -7,6 +7,7 @@ use App\Http\Controllers\ReportCenterController;
 use App\Http\Controllers\Auth\LoginController as AdminLoginController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CommissionController;
+use App\Http\Controllers\CommissionPayoutController;
 use App\Http\Controllers\CompanyProfileDocumentController;
 use App\Http\Controllers\Front\AgentPortalController;
 use App\Http\Controllers\Front\ArticleController;
@@ -294,6 +295,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'admin.modu
 
     Route::get('/commission', [CommissionController::class, 'index'])->name('commission.index');
     Route::get('/commission/datatable', [CommissionController::class, 'datatable'])->name('commission.datatable');
+    Route::get('/commission/payouts', [CommissionPayoutController::class, 'index'])->name('commission.payouts.index');
+    Route::get('/commission/payouts/datatable', [CommissionPayoutController::class, 'datatable'])->name('commission.payouts.datatable');
+    Route::patch('/commission/payouts/{commission}/approve', [CommissionPayoutController::class, 'approve'])->name('commission.payouts.approve')->whereNumber('commission');
+    Route::patch('/commission/payouts/{commission}/pay', [CommissionPayoutController::class, 'pay'])->name('commission.payouts.pay')->whereNumber('commission');
     Route::get('/commission/{user}/rates', [CommissionController::class, 'showRates'])->name('commission.rates.show');
     Route::put('/commission/{user}/rates', [CommissionController::class, 'updateRates'])->name('commission.rates.update');
 

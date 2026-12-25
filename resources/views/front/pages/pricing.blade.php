@@ -5,10 +5,23 @@
 @section('body_attrs', 'class="pricing-page" data-page="pricing"')
 
 @php
-  $inrToUsd = \App\Support\PricingCatalog::USD_RATE;
   $formatInr = [\App\Support\PricingCatalog::class, 'formatInr'];
-  $formatUsd = [\App\Support\PricingCatalog::class, 'formatUsd'];
-  $plans = \App\Support\PricingCatalog::plans();
+  // Plan prices come from the database: india_rate (INR) and global_rate (USD).
+  $dbPlans = \App\Models\Plan::query()
+    ->whereIn('name', \App\Support\PricingCatalog::purchasableNames())
+    ->get()
+    ->keyBy('name');
+  $plans = collect(\App\Support\PricingCatalog::plans())
+    ->filter(fn ($plan) => $dbPlans->has($plan['name']))
+    ->map(function ($plan) use ($dbPlans) {
+      $dbPlan = $dbPlans->get($plan['name']);
+      $plan['india_price'] = $dbPlan->formattedRateForRegion(\App\Models\Plan::REGION_INDIA);
+      $plan['global_price'] = $dbPlan->formattedRateForRegion(\App\Models\Plan::REGION_GLOBAL);
+
+      return $plan;
+    })
+    ->values()
+    ->all();
   $comparisonRows = \App\Support\PricingCatalog::comparisonRows();
   $uploadLimitRows = \App\Support\PricingCatalog::uploadLimitRows();
   $addons = \App\Support\PricingCatalog::addons();
@@ -36,7 +49,6 @@
             <button type="button" class="pricing-region-btn active" data-region="india" role="tab" aria-selected="true">India</button>
             <button type="button" class="pricing-region-btn" data-region="global" role="tab" aria-selected="false">Global</button>
           </div>
-          <p class="pricing-rate-note" hidden>Global prices are shown in USD, converted from INR at ₹{{ $inrToUsd }} = $1.</p>
         </div>
 
         <div class="plans-grid pricing-plans-grid">
@@ -49,7 +61,7 @@
                 <span class="plan-icon">{{ $plan['icon'] }}</span>
                 <h3>{{ $plan['name'] }}</h3>
                 <p class="plan-price">
-                  <span class="js-region-price" data-india="{{ $formatInr($plan['inr']) }}" data-global="{{ $formatUsd($plan['inr']) }}">{{ $formatInr($plan['inr']) }}</span>
+                  <span class="js-region-price" data-india="{{ $plan['india_price'] }}" data-global="{{ $plan['global_price'] }}">{{ $plan['india_price'] }}</span>
                   <span>/year</span>
                 </p>
                 <p class="pricing-plan-tagline">{{ $plan['tagline'] }}</p>
@@ -109,7 +121,7 @@
                   @foreach($plans as $plan)
                     <th>
                       {{ $plan['name'] }}
-                      <span class="pricing-table-price js-region-price" data-india="{{ $formatInr($plan['inr']) }}" data-global="{{ $formatUsd($plan['inr']) }}">{{ $formatInr($plan['inr']) }}</span>
+                      <span class="pricing-table-price js-region-price" data-india="{{ $plan['india_price'] }}" data-global="{{ $plan['global_price'] }}">{{ $plan['india_price'] }}</span>
                     </th>
                   @endforeach
                 </tr>
@@ -146,7 +158,7 @@
                 <p class="pricing-addon-price">Custom pricing</p>
               @else
                 <p class="pricing-addon-price">
-                  <span class="js-region-price" data-india="{{ $formatInr($addon['inr']).$addon['period'] }}" data-global="{{ $formatUsd($addon['inr']).$addon['period'] }}">{{ $formatInr($addon['inr']).$addon['period'] }}</span>
+                  <span>{{ $formatInr($addon['inr']).$addon['period'] }}</span>
                 </p>
               @endif
             </article>

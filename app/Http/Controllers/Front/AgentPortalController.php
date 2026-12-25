@@ -46,6 +46,11 @@ class AgentPortalController extends Controller
             'customer' => $customer,
             'commissions' => $commissions,
             'earned' => (float) $commissions->sum('commission_amount'),
+            'earned_label' => \App\Models\AgentCommission::formatTotals(
+                $commissions->groupBy(fn ($row) => strtoupper((string) $row->currency))
+                    ->map(fn ($rows) => (float) $rows->sum('commission_amount'))
+                    ->all()
+            ),
             'switchLogs' => $this->agentPortal->customerSwitchLogs($customer),
         ]);
     }
@@ -109,6 +114,7 @@ class AgentPortalController extends Controller
         return view('front.agent.earnings', [
             'earnings' => $this->agentPortal->earnings($agent),
             'total' => $this->agentPortal->totalEarned($agent),
+            'total_label' => $this->agentPortal->totalEarnedLabel($agent),
         ]);
     }
 

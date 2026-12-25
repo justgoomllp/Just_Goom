@@ -5,6 +5,15 @@
   $initials = count($nameParts) >= 2
     ? strtoupper(substr($nameParts[0], 0, 1) . substr($nameParts[1], 0, 1))
     : strtoupper(substr($displayName, 0, 2));
+
+  // Customer's agent: the assigned agent on the profile task, else the referring/assigned agent.
+  $customerAgent = null;
+  if ($user && $user->type === 'user' && ! request()->routeIs('front.agent.*')) {
+    $customerAgent = $user->profileTask?->assignedAgent ?? $user->referredBy;
+    if (! $customerAgent || ! $customerAgent->isAgent()) {
+      $customerAgent = null;
+    }
+  }
 @endphp
 <header class="user-page-header">
   <div class="user-page-header-left">
@@ -17,6 +26,12 @@
       @unless(!empty($isAgentPortal) || request()->routeIs('front.agent.*'))
       <span class="user-plan-chip">{{ !empty($hasActivePlan) ? ($activeUserPlan?->plan?->name ?? 'Active') : 'No Plan' }}</span>
       @endunless
+      @if($customerAgent)
+      <button type="button" class="user-agent-chip" data-modal-open="userAgentModal" title="View your agent's contact details">
+        <span class="user-agent-chip-label">Agent:</span>
+        <span class="user-agent-chip-name">{{ trim($customerAgent->fname.' '.$customerAgent->lname) }}</span>
+      </button>
+      @endif
       <div class="user-header-dropdown">
         <button type="button" class="user-header-dropdown-toggle" aria-label="Account menu" aria-expanded="false" aria-haspopup="true">
           <span class="user-topbar-avatar">{{ $initials }}</span>
@@ -60,3 +75,24 @@
     </div>
   </div>
 </header>
+@if($customerAgent)
+@php $agentPhone = trim((string) $customerAgent->phone); @endphp
+<div id="userAgentModal" class="user-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="userAgentModalTitle">
+  <div class="user-modal" style="max-width:420px;">
+    <div class="user-modal-header">
+      <h3 id="userAgentModalTitle">Your Agent</h3>
+      <button type="button" class="user-modal-close" data-modal-close aria-label="Close">✕</button>
+    </div>
+    <div class="user-modal-body">
+      <dl class="user-agent-details">
+        <div><dt>Name</dt><dd>{{ trim($customerAgent->fname.' '.$customerAgent->lname) ?: '—' }}</dd></div>
+        <div><dt>Email</dt><dd>@if($customerAgent->email)<a href="mailto:{{ $customerAgent->email }}">{{ $customerAgent->email }}</a>@else — @endif</dd></div>
+        <div><dt>Phone</dt><dd>@if($agentPhone !== '')<a href="tel:{{ preg_replace('/[^0-9+]/', '', $agentPhone) }}">{{ $agentPhone }}</a>@else — @endif</dd></div>
+      </dl>
+    </div>
+    <div class="user-modal-footer">
+      <button type="button" class="user-btn user-btn-default" data-modal-close>Close</button>
+    </div>
+  </div>
+</div>
+@endif

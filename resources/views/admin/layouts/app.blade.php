@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="{{ asset('assets/vendors/css/vendor.bundle.base.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/vendors/font-awesome/css/font-awesome.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/vertical-layout-light/style.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/admin-custom.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/admin-custom.css') }}?v=4">
     @include('partials.favicon', ['favicon' => 'assets/images/favicon.png'])
     @stack('styles')
 </head>
@@ -43,7 +43,7 @@
     <script src="{{ asset('assets/js/template.js') }}"></script>
     <script src="{{ asset('assets/js/settings.js') }}"></script>
     <script src="{{ asset('assets/js/todolist.js') }}"></script>
-    <script src="{{ asset('assets/js/admin-ui.js') }}"></script>
+    <script src="{{ asset('assets/js/admin-ui.js') }}?v=3"></script>
     <script src="{{ asset('assets/js/admin-validate.js') }}"></script>
     <script src="{{ asset('assets/js/admin-dirty-form.js') }}?v=2"></script>
     @stack('scripts')

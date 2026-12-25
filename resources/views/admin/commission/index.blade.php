@@ -9,7 +9,7 @@
         <div class="col-12 grid-margin stretch-card">
             <div class="card">
                 <div class="card-body">
-                    <p class="text-muted mb-3">Set Silver, Gold, and Platinum registration and profile commission percent per agent for India and Global. Registration % is credited when the customer pays; profile % unlocks as the profile reaches 50% then 70%.</p>
+                    <p class="text-muted mb-3">Set a flat Silver, Gold, and Platinum registration and profile commission per agent: India in ₹ (INR), Global in $ (USD). Commission goes to the agent assigned to the customer. Registration is credited once, on the customer's first payment; profile is credited once when the profile is complete and then waits for admin approval in Commission Payouts.</p>
 
                     @if (session('success'))
                         <div class="alert alert-success">{{ session('success') }}</div>
@@ -59,7 +59,7 @@
                 <form id="commissionRatesForm">
                     @csrf
                     <div class="modal-body">
-                        <p class="text-muted mb-4" id="commissionRatesAgent">Set registration and profile percent per plan. India Silver registration is credited on plan payment; India Silver profile is credited when that customer’s profile fills (50% then 70%).</p>
+                        <p class="text-muted mb-4" id="commissionRatesAgent">Set a flat commission amount per plan: India in ₹ (INR), Global in $ (USD). Registration is credited once on the customer's first payment; profile is credited once when the profile is complete (pending admin approval).</p>
                         <div id="commissionRatesAlert" class="alert d-none" role="alert"></div>
                         <div class="table-responsive">
                             <table class="table table-bordered mb-0 commission-rates-table">
@@ -70,10 +70,10 @@
                                         <th colspan="2">Global</th>
                                     </tr>
                                     <tr>
-                                        <th>Registration %</th>
-                                        <th>Profile %</th>
-                                        <th>Registration %</th>
-                                        <th>Profile %</th>
+                                        <th>Registration (₹)</th>
+                                        <th>Profile (₹)</th>
+                                        <th>Registration ($ USD)</th>
+                                        <th>Profile ($ USD)</th>
                                     </tr>
                                 </thead>
                                 <tbody id="commissionRatesBody"></tbody>
@@ -144,6 +144,21 @@
         max-width: 140px;
         font-size: 0.95rem;
         margin: 0 auto;
+    }
+    #commissionRatesModal .input-group {
+        max-width: 170px;
+        margin: 0 auto;
+    }
+    #commissionRatesModal .input-group .form-control {
+        max-width: none;
+        margin: 0;
+    }
+    #commissionRatesModal .input-group-text {
+        height: 44px;
+        min-width: 38px;
+        justify-content: center;
+        font-weight: 600;
+        background: #f8f9fa;
     }
     #commissionRatesModal .btn {
         min-width: 110px;
@@ -264,10 +279,10 @@
                     body.innerHTML = rows.map(function (plan) {
                         return '<tr>'
                             + '<td><strong>' + plan.name + '</strong><input type="hidden" name="plan_id" value="' + plan.id + '"></td>'
-                            + '<td><input type="number" class="form-control js-india" min="0" max="100" step="0.01" value="' + Number(plan.india_percent || 0) + '" required placeholder="0"></td>'
-                            + '<td><input type="number" class="form-control js-india-profile" min="0" max="100" step="0.01" value="' + Number(plan.india_profile_percent || 0) + '" required placeholder="0"></td>'
-                            + '<td><input type="number" class="form-control js-global" min="0" max="100" step="0.01" value="' + Number(plan.global_percent || 0) + '" required placeholder="0"></td>'
-                            + '<td><input type="number" class="form-control js-global-profile" min="0" max="100" step="0.01" value="' + Number(plan.global_profile_percent || 0) + '" required placeholder="0"></td>'
+                            + '<td><div class="input-group flex-nowrap"><span class="input-group-text">₹</span><input type="number" class="form-control js-india" min="0" step="0.01" value="' + Number(plan.india_amount || 0).toFixed(2) + '" required placeholder="0.00" aria-label="Amount in INR"></div></td>'
+                            + '<td><div class="input-group flex-nowrap"><span class="input-group-text">₹</span><input type="number" class="form-control js-india-profile" min="0" step="0.01" value="' + Number(plan.india_profile_amount || 0).toFixed(2) + '" required placeholder="0.00" aria-label="Amount in INR"></div></td>'
+                            + '<td><div class="input-group flex-nowrap"><span class="input-group-text">$</span><input type="number" class="form-control js-global" min="0" step="0.01" value="' + Number(plan.global_amount || 0).toFixed(2) + '" required placeholder="0.00" aria-label="Amount in USD"></div></td>'
+                            + '<td><div class="input-group flex-nowrap"><span class="input-group-text">$</span><input type="number" class="form-control js-global-profile" min="0" step="0.01" value="' + Number(plan.global_profile_amount || 0).toFixed(2) + '" required placeholder="0.00" aria-label="Amount in USD"></div></td>'
                             + '</tr>';
                     }).join('') || '<tr><td colspan="5">No purchasable plans found.</td></tr>';
                 }).catch(function () {
@@ -286,10 +301,10 @@
                     }
                     rates.push({
                         plan_id: parseInt(planInput.value, 10),
-                        india_percent: tr.querySelector('.js-india').value,
-                        india_profile_percent: tr.querySelector('.js-india-profile').value,
-                        global_percent: tr.querySelector('.js-global').value,
-                        global_profile_percent: tr.querySelector('.js-global-profile').value
+                        india_amount: tr.querySelector('.js-india').value,
+                        india_profile_amount: tr.querySelector('.js-india-profile').value,
+                        global_amount: tr.querySelector('.js-global').value,
+                        global_profile_amount: tr.querySelector('.js-global-profile').value
                     });
                 });
 

@@ -81,6 +81,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'status',
         'referral_code',
         'referred_by_id',
+        'registered_by_id',
         'agent_assigned_at',
         'profile_last_filled_at',
         'email_verified_at',
@@ -162,6 +163,15 @@ class User extends Authenticatable implements MustVerifyEmail
     public function referredBy(): BelongsTo
     {
         return $this->belongsTo(self::class, 'referred_by_id');
+    }
+
+    /**
+     * Agent whose referral link the customer registered with. Unlike referred_by_id
+     * (the currently assigned agent), this never changes when admin reassigns.
+     */
+    public function registeredBy(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'registered_by_id');
     }
 
     public function profileTask(): HasOne

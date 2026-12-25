@@ -63,7 +63,7 @@
         <li class="nav-item {{ request()->routeIs('admin.assign-users.*') ? 'active' : '' }}">
             <a class="nav-link {{ request()->routeIs('admin.assign-users.*') ? 'active' : '' }}" href="{{ route('admin.assign-users.index') }}">
                 <i class="mdi mdi-account-switch menu-icon"></i>
-                <span class="menu-title">Assign Users</span>
+                <span class="menu-title">Assign Agent</span>
             </a>
         </li>
         @endif
@@ -76,11 +76,26 @@
         </li>
         @endif
         @if (!empty($adminModules['commission']))
-        <li class="nav-item {{ request()->routeIs('admin.commission.*') ? 'active' : '' }}">
-            <a class="nav-link {{ request()->routeIs('admin.commission.*') ? 'active' : '' }}" href="{{ route('admin.commission.index') }}">
+        @php
+            $isCommissionGroup = request()->routeIs('admin.commission.*');
+            $isPayoutsRoute = request()->routeIs('admin.commission.payouts.*');
+        @endphp
+        <li class="nav-item admin-nav-dropdown {{ $isCommissionGroup ? 'active' : '' }}">
+            <a class="nav-link admin-nav-dropdown-toggle {{ $isCommissionGroup ? '' : 'collapsed' }}" href="#commissionMenu" role="button" aria-expanded="{{ $isCommissionGroup ? 'true' : 'false' }}" aria-controls="commissionMenu">
                 <i class="mdi mdi-percent menu-icon"></i>
                 <span class="menu-title">Commission</span>
+                <i class="menu-arrow"></i>
             </a>
+            <div class="collapse admin-nav-dropdown-menu {{ $isCommissionGroup ? 'show' : '' }}" id="commissionMenu">
+                <ul class="nav flex-column sub-menu">
+                    <li class="nav-item">
+                        <a class="nav-link {{ $isCommissionGroup && ! $isPayoutsRoute ? 'active' : '' }}" href="{{ route('admin.commission.index') }}">Commission Rates</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ $isPayoutsRoute ? 'active' : '' }}" href="{{ route('admin.commission.payouts.index') }}">Commission Payouts</a>
+                    </li>
+                </ul>
+            </div>
         </li>
         @endif
         @if (!empty($adminModules['notifications']))

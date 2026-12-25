@@ -391,17 +391,15 @@
                 resetBtn.title = resetBtn.disabled ? 'Select a filter to enable Reset' : 'Clear filters';
             }
 
+            // Filter is always clickable (an empty filter simply shows all data).
             if (filterBtn) {
-                filterBtn.disabled = !formActive;
-                filterBtn.title = formActive ? 'Apply filters' : 'Select a filter to enable Filter';
+                filterBtn.disabled = false;
+                filterBtn.title = 'Apply filters';
             }
         }
 
         form.addEventListener('submit', function (event) {
             event.preventDefault();
-            if (!dashboardFormIsActive()) {
-                return;
-            }
             applyDashboardFilters();
         });
 

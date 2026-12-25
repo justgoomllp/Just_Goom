@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Models\AgentCommissionRate;
 use App\Models\CompanyProfile;
 use App\Models\User;
 use App\Support\AdminDataTable;
@@ -130,6 +131,11 @@ class UserService
 
         if (in_array($user->type, ['user', 'agent'], true)) {
             $this->ensureCompanyProfile($user);
+        }
+
+        // New agents start with the default flat commission rates (editable in Commission).
+        if ($user->isAgent()) {
+            AgentCommissionRate::seedDefaultsFor($user);
         }
 
         return $user;

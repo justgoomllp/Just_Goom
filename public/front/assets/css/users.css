@@ -2136,3 +2136,51 @@ html[data-theme="dark"] .profile-status-doc-icon {
 }
 html[data-theme="dark"] .profile-status-star-copy strong { color: #f8fafc; }
 
+
+/* Customer header: assigned agent chip + contact popup */
+.user-agent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px;
+  border: 1px solid #c7d2fe;
+  border-radius: 50px;
+  background: #eef2ff;
+  color: var(--user-primary-dark);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  max-width: 240px;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.user-agent-chip::before { content: '👤'; font-size: 13px; }
+.user-agent-chip:hover,
+.user-agent-chip:focus-visible { background: #e0e7ff; border-color: var(--user-primary); outline: none; }
+.user-agent-chip-label { color: #64748b; font-weight: 500; }
+.user-agent-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.user-agent-details { margin: 0; display: grid; gap: 12px; }
+.user-agent-details > div {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  gap: 10px;
+  align-items: baseline;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eef2f7;
+}
+.user-agent-details > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.user-agent-details dt { margin: 0; font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.03em; }
+.user-agent-details dd { margin: 0; font-size: 14px; font-weight: 600; word-break: break-word; }
+.user-agent-details a { color: var(--user-primary); text-decoration: none; }
+.user-agent-details a:hover { text-decoration: underline; }
+
+@media (max-width: 480px) {
+  .user-agent-chip { padding: 6px 10px; max-width: 150px; }
+  .user-agent-chip-label { display: none; }
+}
+
+html[data-theme="dark"] .user-agent-chip { background: rgba(99, 102, 241, 0.15); border-color: rgba(129, 140, 248, 0.4); color: #c7d2fe; }
+html[data-theme="dark"] .user-agent-chip-label { color: #94a3b8; }
+html[data-theme="dark"] .user-agent-details > div { border-bottom-color: rgba(148, 163, 184, 0.2); }
+html[data-theme="dark"] .user-agent-details dt { color: #94a3b8; }

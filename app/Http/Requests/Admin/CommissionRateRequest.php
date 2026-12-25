@@ -21,10 +21,10 @@ class CommissionRateRequest extends FormRequest
         return [
             'rates' => ['required', 'array', 'min:1'],
             'rates.*.plan_id' => ['required', 'integer', Rule::exists('plans', 'id')],
-            'rates.*.india_percent' => ['required', 'numeric', 'min:0', 'max:100'],
-            'rates.*.india_profile_percent' => ['required', 'numeric', 'min:0', 'max:100'],
-            'rates.*.global_percent' => ['required', 'numeric', 'min:0', 'max:100'],
-            'rates.*.global_profile_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+            'rates.*.india_amount' => ['required', 'numeric', 'min:0', 'max:99999999'],
+            'rates.*.india_profile_amount' => ['required', 'numeric', 'min:0', 'max:99999999'],
+            'rates.*.global_amount' => ['required', 'numeric', 'min:0', 'max:99999999'],
+            'rates.*.global_profile_amount' => ['required', 'numeric', 'min:0', 'max:99999999'],
         ];
     }
 
@@ -32,10 +32,8 @@ class CommissionRateRequest extends FormRequest
     {
         return [
             'rates.required' => 'Please set commission rates for each plan.',
-            'rates.*.india_percent.max' => 'India registration commission cannot exceed 100%.',
-            'rates.*.india_profile_percent.max' => 'India profile commission cannot exceed 100%.',
-            'rates.*.global_percent.max' => 'Global registration commission cannot exceed 100%.',
-            'rates.*.global_profile_percent.max' => 'Global profile commission cannot exceed 100%.',
+            'rates.*.*.min' => 'Commission amount cannot be negative.',
+            'rates.*.*.numeric' => 'Commission amount must be a number.',
         ];
     }
 

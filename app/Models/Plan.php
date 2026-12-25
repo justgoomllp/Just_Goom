@@ -13,7 +13,8 @@ class Plan extends Model
 
     protected $fillable = [
         'name',
-        'rate',
+        'india_rate',
+        'global_rate',
         'duration_days',
         'max_video_size_mb',
         'max_video_count',
@@ -27,7 +28,8 @@ class Plan extends Model
     ];
 
     protected $casts = [
-        'rate' => 'decimal:2',
+        'india_rate' => 'decimal:2',
+        'global_rate' => 'decimal:2',
         'duration_days' => 'integer',
         'max_video_size_mb' => 'integer',
         'max_video_count' => 'integer',
@@ -39,6 +41,44 @@ class Plan extends Model
         'max_document_size_mb' => 'integer',
         'max_offer_count' => 'integer',
     ];
+
+    public const REGION_INDIA = 'india';
+
+    public const REGION_GLOBAL = 'global';
+
+    /**
+     * India (INR) for customers in India or with no country; Global (USD) otherwise.
+     */
+    public static function regionForUser(User $user): string
+    {
+        $user->loadMissing('companyProfile');
+        $country = trim((string) ($user->companyProfile?->country ?: $user->country ?: ''));
+
+        return $country === '' || strcasecmp($country, 'India') === 0
+            ? self::REGION_INDIA
+            : self::REGION_GLOBAL;
+    }
+
+    public function rateForRegion(string $region): float
+    {
+        if ($region === self::REGION_GLOBAL) {
+            return (float) $this->global_rate;
+        }
+
+        return (float) $this->india_rate;
+    }
+
+    public static function currencyForRegion(string $region): string
+    {
+        return $region === self::REGION_GLOBAL ? 'USD' : 'INR';
+    }
+
+    public function formattedRateForRegion(string $region): string
+    {
+        $symbol = $region === self::REGION_GLOBAL ? '$' : '₹';
+
+        return $symbol.number_format($this->rateForRegion($region), 0);
+    }
 
     public function userPlans(): HasMany
     {

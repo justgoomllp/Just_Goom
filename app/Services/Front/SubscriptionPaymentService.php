@@ -50,7 +50,7 @@ class SubscriptionPaymentService
         $currentUserPlan = $this->currentUserPlan($user);
         $currentPlan = $currentUserPlan?->plan;
 
-        if ($currentPlan && (float) $plan->rate <= (float) $currentPlan->rate) {
+        if ($currentPlan && (float) $plan->india_rate <= (float) $currentPlan->india_rate) {
             return [
                 'blocked' => true,
                 'current' => $currentUserPlan,
@@ -85,14 +85,18 @@ class SubscriptionPaymentService
                 'plan_id' => $plan->id,
                 'user_plan_id' => $check['current']?->id,
                 'old_values' => $this->planSnapshot($check['current'], $check['current_plan']),
-                'new_values' => ['plan_id' => $plan->id, 'plan_name' => $plan->name, 'rate' => (float) $plan->rate],
+                'new_values' => ['plan_id' => $plan->id, 'plan_name' => $plan->name, 'india_rate' => (float) $plan->india_rate, 'global_rate' => (float) $plan->global_rate],
                 'message' => "Downgrade from {$check['current_plan']?->name} to {$plan->name} was blocked.",
             ], $request);
 
             throw new RuntimeException((string) $check['message']);
         }
 
-        $amountPaise = (int) round(((float) $plan->rate) * 100);
+        // India customers pay india_rate in INR; everyone else pays global_rate in USD.
+        $region = Plan::regionForUser($user);
+        $currency = Plan::currencyForRegion($region);
+        $amount = $plan->rateForRegion($region);
+        $amountPaise = (int) round($amount * 100); // smallest unit: paise (INR) / cents (USD)
         if ($amountPaise < 100) {
             throw new RuntimeException('This plan cannot be purchased online.');
         }
@@ -110,7 +114,8 @@ class SubscriptionPaymentService
             'user_id' => (string) $user->id,
             'plan_id' => (string) $plan->id,
             'plan_name' => $plan->name,
-        ]);
+            'region' => $region,
+        ], $currency);
 
         $orderId = (string) ($order['id'] ?? '');
         if ($orderId === '') {
@@ -128,9 +133,9 @@ class SubscriptionPaymentService
             'plan_id' => $plan->id,
             'gateway' => 'razorpay',
             'razorpay_order_id' => $orderId,
-            'amount' => $plan->rate,
+            'amount' => $amount,
             'amount_paise' => $amountPaise,
-            'currency' => 'INR',
+            'currency' => $currency,
             'status' => PaymentLog::STATUS_CREATED,
             'email' => $user->email,
             'contact' => $contact !== '' ? $contact : null,
@@ -147,7 +152,8 @@ class SubscriptionPaymentService
             'new_values' => [
                 'payment_log_id' => $log->id,
                 'razorpay_order_id' => $orderId,
-                'amount' => (float) $plan->rate,
+                'amount' => $amount,
+                'currency' => $currency,
             ],
             'message' => "Started Razorpay checkout for {$plan->name}.",
         ], $request);
@@ -156,16 +162,17 @@ class SubscriptionPaymentService
             'key' => $this->razorpay->key(),
             'order_id' => $orderId,
             'amount' => $amountPaise,
-            'currency' => 'INR',
+            'currency' => $currency,
             'name' => (string) config('services.razorpay.checkout_name', 'JustGoom LLP'),
             'image' => (string) (config('services.razorpay.checkout_logo') ?: asset('front/assets/images/favicon.png')),
             'description' => $plan->name.' plan — '.max(1, (int) $plan->duration_days).' days',
-            'prefill' => [
+            'prefill' => array_filter([
                 'name' => $company?->company_name ?: $user->fullName(),
                 'email' => $user->email,
                 'contact' => $contact,
-                'method' => 'upi',
-            ],
+                // UPI is INR-only; let Razorpay choose for USD.
+                'method' => $currency === 'INR' ? 'upi' : null,
+            ], static fn ($value) => $value !== null),
             'notes' => [
                 'plan_id' => (string) $plan->id,
                 'user_id' => (string) $user->id,
@@ -528,7 +535,8 @@ class SubscriptionPaymentService
             'user_plan_id' => $userPlan?->id,
             'plan_id' => $plan?->id ?? $userPlan?->plan_id,
             'plan_name' => $plan?->name,
-            'rate' => $plan ? (float) $plan->rate : null,
+            'india_rate' => $plan ? (float) $plan->india_rate : null,
+            'global_rate' => $plan ? (float) $plan->global_rate : null,
             'purchase_date' => $userPlan?->purchase_date?->toDateString(),
             'next_purchase_date' => $userPlan?->next_purchase_date?->toDateString(),
         ];

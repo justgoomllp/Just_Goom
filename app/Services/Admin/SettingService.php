@@ -41,7 +41,7 @@ class SettingService
                 'locked' => false,
             ],
             'assign-users' => [
-                'label' => 'Assign Users',
+                'label' => 'Assign Agent',
                 'description' => 'List customers and assign them to agents.',
                 'locked' => false,
             ],

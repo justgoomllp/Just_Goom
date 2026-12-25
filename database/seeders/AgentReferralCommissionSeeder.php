@@ -64,7 +64,7 @@ class AgentReferralCommissionSeeder extends Seeder
         $this->ensureRates($agent);
 
         $calculator = app(CommissionCalculator::class);
-        $amount = (float) $plan->rate;
+        $amount = (float) $plan->india_rate;
 
         $customers = [
             ['fname' => 'Aarav', 'lname' => 'Shah', 'city' => 'Ahmedabad', 'sections' => 0],
@@ -188,10 +188,10 @@ class AgentReferralCommissionSeeder extends Seeder
                     'plan_id' => $plan->id,
                 ],
                 [
-                    'india_percent' => 5,
-                    'india_profile_percent' => 5,
-                    'global_percent' => 5,
-                    'global_profile_percent' => 5,
+                    'india_amount' => 150,
+                    'india_profile_amount' => 150,
+                    'global_amount' => 150,
+                    'global_profile_amount' => 150,
                 ]
             );
         }

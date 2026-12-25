@@ -41,6 +41,7 @@ class RegisterService
                 'email_verified_at' => null,
                 'referral_code' => NULL,
                 'referred_by_id' => $referredById,
+                'registered_by_id' => $referredById,
                 'agent_assigned_at' => $referredById ? now() : null,
             ]);
 

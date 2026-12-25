@@ -1742,3 +1742,60 @@ body.sidebar-icon-only.admin-app .page-body-wrapper {
   line-height: 1.4;
   color: #6c757d;
 }
+
+/* Sidebar collapsible group (e.g. Commission) */
+.admin-app .sidebar .nav .nav-item .nav-link i.menu-arrow {
+  color: var(--admin-sidebar-item);
+  margin-left: auto;
+  margin-right: 0;
+  line-height: 1;
+}
+
+/* Theme uses the MDI v1 code (\f142); the bundled MDI 7 font needs \F0142 (chevron-right). */
+.admin-app .sidebar .nav .nav-item .nav-link i.menu-arrow:before {
+  content: "\F0142";
+  font-size: 1.1rem;
+  line-height: 1;
+  transition: transform 0.2s ease-in;
+}
+
+.admin-app .sidebar .nav .nav-item .nav-link[aria-expanded=true] i.menu-arrow:before {
+  transform: rotate(90deg);
+}
+
+.admin-app .sidebar .nav.sub-menu .nav-item::before {
+  background: currentColor;
+  color: var(--admin-sidebar-item);
+  left: -0.9rem;
+}
+
+.admin-app .sidebar .nav .nav-item.active > .nav-link i.menu-arrow,
+.admin-app .sidebar .nav .nav-item .nav-link:hover i.menu-arrow {
+  color: #fff;
+}
+
+.admin-app .sidebar .nav.sub-menu {
+  padding: 0.15rem 0 0.5rem 3.35rem;
+  margin: 0;
+  background: transparent;
+}
+
+.admin-app .sidebar .nav.sub-menu .nav-item .nav-link {
+  padding: 0.45rem 1rem 0.45rem 0;
+  font-size: 0.85rem;
+  color: var(--admin-sidebar-item);
+}
+
+.admin-app .sidebar .nav.sub-menu .nav-item .nav-link:hover,
+.admin-app .sidebar .nav.sub-menu .nav-item .nav-link.active {
+  color: #fff;
+}
+
+/* A clicked dropdown toggle keeps focus (Bootstrap .nav-link:focus turns it white): keep it grey unless active or hovered. */
+.admin-app .sidebar .nav .nav-item:not(.active) > .nav-link:focus:not(:hover) {
+  color: var(--admin-sidebar-item);
+}
+
+.admin-app .sidebar .nav .nav-item:not(.active) > .nav-link:focus:not(:hover) i.menu-arrow {
+  color: var(--admin-sidebar-item);
+}

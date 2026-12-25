@@ -87,7 +87,6 @@ class AgentProfileOpenApproveSeeder extends Seeder
             'status' => AgentProfileTask::STATUS_EXCLUSIVE,
             'source_agent_id' => $ramesh->id,
             'assigned_agent_id' => $ramesh->id,
-            'exclusive_until' => now()->addHours(40),
             'declined_at' => null,
             'opened_at' => null,
             'locked_at' => null,
@@ -99,7 +98,6 @@ class AgentProfileOpenApproveSeeder extends Seeder
             'status' => AgentProfileTask::STATUS_OPEN,
             'source_agent_id' => $ramesh->id,
             'assigned_agent_id' => null,
-            'exclusive_until' => now()->subHours(2),
             'declined_at' => now()->subMinutes(10),
             'opened_at' => now()->subMinutes(10),
             'locked_at' => null,
@@ -225,10 +223,10 @@ class AgentProfileOpenApproveSeeder extends Seeder
                     'plan_id' => $plan->id,
                 ],
                 [
-                    'india_percent' => 5,
-                    'india_profile_percent' => 5,
-                    'global_percent' => 5,
-                    'global_profile_percent' => 5,
+                    'india_amount' => 150,
+                    'india_profile_amount' => 150,
+                    'global_amount' => 150,
+                    'global_profile_amount' => 150,
                 ]
             );
         }

@@ -34,9 +34,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'razorpay/webhook',
         ]);
     })
-    ->withSchedule(function (\Illuminate\Console\Scheduling\Schedule $schedule) {
-        $schedule->command('agent:open-expired-profiles')->everyFifteenMinutes();
-    })
     ->withExceptions(function (Exceptions $exceptions) {
         //
     })->create();

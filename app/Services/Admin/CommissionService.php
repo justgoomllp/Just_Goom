@@ -49,7 +49,7 @@ class CommissionService
     }
 
     /**
-     * @return list<array{id: int, name: string, india_percent: float, india_profile_percent: float, global_percent: float, global_profile_percent: float}>
+     * @return list<array{id: int, name: string, india_amount: float, india_profile_amount: float, global_amount: float, global_profile_amount: float}>
      */
     public function ratesForAgent(User $agent): array
     {
@@ -65,10 +65,10 @@ class CommissionService
             $rows[] = [
                 'id' => $plan->id,
                 'name' => $plan->name,
-                'india_percent' => (float) ($rate?->india_percent ?? 0),
-                'india_profile_percent' => (float) ($rate?->india_profile_percent ?? 0),
-                'global_percent' => (float) ($rate?->global_percent ?? 0),
-                'global_profile_percent' => (float) ($rate?->global_profile_percent ?? 0),
+                'india_amount' => (float) ($rate?->india_amount ?? 0),
+                'india_profile_amount' => (float) ($rate?->india_profile_amount ?? 0),
+                'global_amount' => (float) ($rate?->global_amount ?? 0),
+                'global_profile_amount' => (float) ($rate?->global_profile_amount ?? 0),
             ];
         }
 
@@ -76,7 +76,7 @@ class CommissionService
     }
 
     /**
-     * @param  list<array{plan_id: int, india_percent: float|int|string, india_profile_percent: float|int|string, global_percent: float|int|string, global_profile_percent: float|int|string}>  $rates
+     * @param  list<array{plan_id: int, india_amount: float|int|string, india_profile_amount: float|int|string, global_amount: float|int|string, global_profile_amount: float|int|string}>  $rates
      */
     public function saveRates(User $agent, array $rates): void
     {
@@ -94,10 +94,10 @@ class CommissionService
                     'plan_id' => $planId,
                 ],
                 [
-                    'india_percent' => round((float) ($row['india_percent'] ?? 0), 2),
-                    'india_profile_percent' => round((float) ($row['india_profile_percent'] ?? 0), 2),
-                    'global_percent' => round((float) ($row['global_percent'] ?? 0), 2),
-                    'global_profile_percent' => round((float) ($row['global_profile_percent'] ?? 0), 2),
+                    'india_amount' => round((float) ($row['india_amount'] ?? 0), 2),
+                    'india_profile_amount' => round((float) ($row['india_profile_amount'] ?? 0), 2),
+                    'global_amount' => round((float) ($row['global_amount'] ?? 0), 2),
+                    'global_profile_amount' => round((float) ($row['global_profile_amount'] ?? 0), 2),
                 ]
             );
         }
@@ -110,7 +110,7 @@ class CommissionService
     {
         return Plan::query()
             ->whereIn('name', PricingCatalog::purchasableNames())
-            ->orderBy('rate')
-            ->get(['id', 'name', 'rate']);
+            ->orderBy('india_rate')
+            ->get(['id', 'name', 'india_rate', 'global_rate']);
     }
 }

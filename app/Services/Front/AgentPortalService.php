@@ -118,8 +118,15 @@ class AgentPortalService
             ->groupBy('type')
             ->pluck('total', 'type');
 
+        $agentQuery = AgentCommission::query()->where('agent_id', $agent->id);
+        $earnedTotals = $this->currencyTotals($agentQuery);
+        $monthTotals = $this->currencyTotals((clone $agentQuery)->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]));
+        $registrationTotals = $this->currencyTotals((clone $agentQuery)->where('type', AgentCommission::TYPE_PAYMENT_BASE));
+        $profileTotals = $this->currencyTotals((clone $agentQuery)->whereIn('type', AgentCommission::PROFILE_TYPES));
+
         $registrationEarned = (float) ($byType[AgentCommission::TYPE_PAYMENT_BASE] ?? 0);
-        $profileEarned = (float) ($byType[AgentCommission::TYPE_PROFILE_50] ?? 0)
+        $profileEarned = (float) ($byType[AgentCommission::TYPE_PROFILE] ?? 0)
+            + (float) ($byType[AgentCommission::TYPE_PROFILE_50] ?? 0)
             + (float) ($byType[AgentCommission::TYPE_PROFILE_70] ?? 0);
 
         $code = strtoupper(trim((string) ($agent->referral_code ?? '')));
@@ -133,6 +140,15 @@ class AgentPortalService
             'registration_earned' => $registrationEarned,
             'profile_earned' => $profileEarned,
             'wallet' => $earned,
+            // Labels keep INR (India) and USD (Global) commissions apart.
+            'earned_label' => AgentCommission::formatTotals($earnedTotals),
+            'this_month_label' => AgentCommission::formatTotals($monthTotals),
+            // Wallet = approved commission not yet paid out by admin.
+            'wallet_label' => AgentCommission::formatTotals($this->currencyTotals((clone $agentQuery)->where('status', AgentCommission::STATUS_APPROVED))),
+            'pending_label' => AgentCommission::formatTotals($this->currencyTotals((clone $agentQuery)->where('status', AgentCommission::STATUS_PENDING))),
+            'paid_label' => AgentCommission::formatTotals($this->currencyTotals((clone $agentQuery)->where('status', AgentCommission::STATUS_PAID))),
+            'registration_earned_label' => AgentCommission::formatTotals($registrationTotals),
+            'profile_earned_label' => AgentCommission::formatTotals($profileTotals),
             'referral_code' => $code,
             'referral_link' => $code !== '' ? route('front.register', ['ref' => $code]) : route('front.register'),
             'tracking' => $this->commissionTracking($agent),
@@ -152,7 +168,7 @@ class AgentPortalService
     {
         $plans = Plan::query()
             ->whereIn('name', PricingCatalog::purchasableNames())
-            ->orderBy('rate')
+            ->orderBy('india_rate')
             ->get(['id', 'name']);
 
         $rates = AgentCommissionRate::query()
@@ -170,11 +186,26 @@ class AgentPortalService
 
         $profile = AgentCommission::query()
             ->where('agent_id', $agent->id)
-            ->whereIn('type', [AgentCommission::TYPE_PROFILE_50, AgentCommission::TYPE_PROFILE_70])
+            ->whereIn('type', AgentCommission::PROFILE_TYPES)
             ->selectRaw('region, plan_id, COUNT(DISTINCT customer_id) as total_count, SUM(commission_amount) as total_amount')
             ->groupBy('region', 'plan_id')
             ->get()
             ->keyBy(fn ($row) => strtolower((string) $row->region).'|'.$row->plan_id);
+
+        // Amounts per region|plan|event, split by currency (India INR, Global USD; old rows INR).
+        $amountTotals = [];
+        AgentCommission::query()
+            ->where('agent_id', $agent->id)
+            ->selectRaw('region, plan_id, type, currency, SUM(commission_amount) as total_amount')
+            ->groupBy('region', 'plan_id', 'type', 'currency')
+            ->get()
+            ->each(function ($row) use (&$amountTotals) {
+                $event = $row->type === AgentCommission::TYPE_PAYMENT_BASE ? 'registration' : 'profile';
+                $key = strtolower((string) $row->region).'|'.$row->plan_id.'|'.$event;
+                $currency = strtoupper((string) $row->currency);
+                $amountTotals[$key][$currency] = ($amountTotals[$key][$currency] ?? 0) + (float) $row->total_amount;
+            });
+        $grandTotals = [];
 
         $regions = [
             AgentCommission::REGION_INDIA => 'India',
@@ -198,13 +229,17 @@ class AgentPortalService
                         : $profile->get($region.'|'.$plan->id);
 
                     $count = (int) ($stats?->total_count ?? 0);
-                    $amount = (float) ($stats?->total_amount ?? 0);
-                    $percent = $event === 'registration'
-                        ? (float) ($rate?->percentForRegion($region) ?? 0)
-                        : (float) ($rate?->profilePercentForRegion($region) ?? 0);
+                    $totals = $amountTotals[$region.'|'.$plan->id.'|'.$event] ?? [];
+                    $amount = (float) array_sum($totals);
+                    $flatAmount = $event === 'registration'
+                        ? (float) ($rate?->amountForRegion($region) ?? 0)
+                        : (float) ($rate?->profileAmountForRegion($region) ?? 0);
 
                     $totalCount += $count;
                     $totalAmount += $amount;
+                    foreach ($totals as $currency => $value) {
+                        $grandTotals[$currency] = ($grandTotals[$currency] ?? 0) + $value;
+                    }
 
                     $rows[] = [
                         'region' => $region,
@@ -213,10 +248,12 @@ class AgentPortalService
                         'event' => $event,
                         'event_label' => $eventLabel,
                         'count' => $count,
-                        'rate_percent' => $percent,
+                        'rate_amount' => $flatAmount,
                         'amount' => $amount,
-                        'rate_label' => $this->formatRate($percent),
-                        'amount_label' => $this->formatMoney($region, $amount),
+                        'rate_label' => AgentCommission::money($flatAmount, AgentCommission::currencyForRegion($region)),
+                        'amount_label' => $totals === []
+                            ? AgentCommission::money(0, AgentCommission::currencyForRegion($region))
+                            : AgentCommission::formatTotals($totals),
                         'url' => $count > 0
                             ? route('front.agent.tracking.show', [
                                 'region' => $region,
@@ -233,7 +270,7 @@ class AgentPortalService
             'rows' => $rows,
             'total_count' => $totalCount,
             'total_amount' => $totalAmount,
-            'total_amount_label' => $this->formatMoney(AgentCommission::REGION_GLOBAL, $totalAmount),
+            'total_amount_label' => AgentCommission::formatTotals($grandTotals),
         ];
     }
 
@@ -258,7 +295,7 @@ class AgentPortalService
 
         $types = $event === 'registration'
             ? [AgentCommission::TYPE_PAYMENT_BASE]
-            : [AgentCommission::TYPE_PROFILE_50, AgentCommission::TYPE_PROFILE_70];
+            : AgentCommission::PROFILE_TYPES;
 
         $query = AgentCommission::query()
             ->with(['customer.companyProfile', 'plan'])
@@ -278,27 +315,28 @@ class AgentPortalService
             'event_label' => $event === 'registration' ? 'Registration' : 'Profile complete',
             'earnings' => $query->paginate($perPage)->withQueryString(),
             'total' => $total,
+            'total_label' => AgentCommission::formatTotals($this->currencyTotals($query)),
         ];
     }
 
-    private function formatRate(float $percent): string
+    /**
+     * Sum of commission_amount per currency for the given commission query.
+     *
+     * @return array<string, float>
+     */
+    public function currencyTotals($query): array
     {
-        return rtrim(rtrim(number_format($percent, 2), '0'), '.').'%';
-    }
-
-    private function formatMoney(string $region, float $amount): string
-    {
-        $inr = '₹'.number_format($amount, 2);
-        if ($region !== AgentCommission::REGION_GLOBAL) {
-            return $inr;
-        }
-
-        return PricingCatalog::formatUsd((int) round($amount)).' / '.$inr;
+        return (clone $query)
+            ->reorder()
+            ->selectRaw('currency, SUM(commission_amount) as total')
+            ->groupBy('currency')
+            ->pluck('total', 'currency')
+            ->mapWithKeys(fn ($total, $currency) => [strtoupper((string) $currency) => (float) $total])
+            ->all();
     }
 
     public function customers(User $agent, int $perPage = 12): LengthAwarePaginator
     {
-        $this->profileTasks->expireExclusive();
 
         $paginator = User::query()
             ->with(['companyProfile', 'userPlans.plan', 'profileTask.assignedAgent'])
@@ -321,9 +359,11 @@ class AgentPortalService
         $earnedByCustomer = AgentCommission::query()
             ->where('agent_id', $agent->id)
             ->whereIn('customer_id', $ids)
-            ->selectRaw('customer_id, SUM(commission_amount) as total_earned')
+            ->selectRaw('customer_id, currency, SUM(commission_amount) as total_earned')
+            ->groupBy('customer_id', 'currency')
+            ->get()
             ->groupBy('customer_id')
-            ->pluck('total_earned', 'customer_id');
+            ->map(fn ($rows) => $rows->mapWithKeys(fn ($row) => [strtoupper((string) $row->currency) => (float) $row->total_earned])->all());
 
         $paginator->getCollection()->transform(function (User $customer) use ($earnedByCustomer, $agent) {
             $task = $this->profileTasks->refresh($customer->profileTask ?: $this->profileTasks->ensureForCustomer($customer));
@@ -331,7 +371,8 @@ class AgentPortalService
             $completion = $this->profileService->completion($customer);
             $customer->setAttribute('profile_percent', $completion['percent']);
             $customer->setAttribute('profile_level', $completion['level']);
-            $customer->setAttribute('earned_amount', (float) ($earnedByCustomer[$customer->id] ?? 0));
+            $customer->setAttribute('earned_amount', (float) array_sum($earnedByCustomer[$customer->id] ?? []));
+            $customer->setAttribute('earned_label', AgentCommission::formatTotals($earnedByCustomer[$customer->id] ?? []));
             $customer->setAttribute('active_plan_name', $customer->activeUserPlan()?->plan?->name);
             $customer->setAttribute('can_switch', $task ? $task->canSwitch($agent) : false);
             $customer->setAttribute('can_decline', $task ? $task->canDecline($agent) : false);
@@ -402,5 +443,12 @@ class AgentPortalService
         return (float) AgentCommission::query()
             ->where('agent_id', $agent->id)
             ->sum('commission_amount');
+    }
+
+    public function totalEarnedLabel(User $agent): string
+    {
+        return AgentCommission::formatTotals(
+            $this->currencyTotals(AgentCommission::query()->where('agent_id', $agent->id))
+        );
     }
 }

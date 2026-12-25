@@ -68,7 +68,9 @@ class PaymentLog extends Model
 
     public function formattedAmount(): string
     {
-        return '₹'.number_format((float) $this->amount, 2);
+        $symbol = strtoupper((string) $this->currency) === 'USD' ? '$' : '₹';
+
+        return $symbol.number_format((float) $this->amount, 2);
     }
 
     public function assignInvoiceNumber(): void

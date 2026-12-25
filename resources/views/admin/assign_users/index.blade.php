@@ -1,7 +1,7 @@
 @extends('admin.layouts.app')
 
-@section('title', 'Assign Users')
-@section('page-title', 'Assign Users')
+@section('title', 'Assign Agent')
+@section('page-title', 'Assign Agent')
 @section('page-subtitle', 'List customers and assign them to agents. Assignment locks at 80%+ profile fill.')
 @section('content')
     <div class="row">

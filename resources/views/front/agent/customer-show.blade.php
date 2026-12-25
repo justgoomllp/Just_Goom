@@ -31,7 +31,7 @@
     <div class="user-stat-card grey">
       <span class="user-stat-icon">💰</span>
       <div class="user-stat-info">
-        <h3>₹{{ number_format($earned, 2) }}</h3>
+        <h3>{{ $earned_label }}</h3>
         <span>Commission from this customer</span>
       </div>
     </div>
@@ -50,9 +50,6 @@
           <span>
             @if($customer->profileTask)
               {{ $customer->profileTask->statusLabel() }}
-              @if($customer->profileTask->exclusiveRemainingLabel())
-                · {{ $customer->profileTask->exclusiveRemainingLabel() }}
-              @endif
               @if($customer->profileTask->assignedAgent)
                 · {{ $customer->profileTask->assignedAgent->fullName() }}
               @endif
@@ -76,6 +73,7 @@
           <th>Profile %</th>
           <th>Rate</th>
           <th>Commission</th>
+          <th>Status</th>
         </tr>
       </thead>
       <tbody>
@@ -86,12 +84,13 @@
             <td>{{ $row->plan?->name ?? '—' }}</td>
             <td>{{ $row->formattedPaymentAmount() }}</td>
             <td>{{ (int) $row->profile_percent }}%</td>
-            <td>{{ rtrim(rtrim(number_format((float) $row->rate_percent, 2), '0'), '.') }}%</td>
+            <td>{{ $row->formattedRate() }}</td>
             <td>{{ $row->formattedAmount() }}</td>
+            <td><span class="user-badge {{ $row->statusTone() === 'success' ? 'user-badge-success' : ($row->statusTone() === 'warning' ? 'user-badge-warning' : 'user-badge-info') }}">{{ $row->statusLabel() }}</span></td>
           </tr>
         @empty
           <tr>
-            <td colspan="7" class="user-text-muted" style="text-align:center;padding:24px;">No commission yet. It is credited when this customer pays for a plan.</td>
+            <td colspan="8" class="user-text-muted" style="text-align:center;padding:24px;">No commission yet. Registration commission is credited on this customer's first payment; profile commission when the profile is complete.</td>
           </tr>
         @endforelse
       </tbody>

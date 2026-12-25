@@ -37,11 +37,11 @@ class RazorpayService
      * @param  array<string, mixed>  $notes
      * @return array<string, mixed>
      */
-    public function createOrder(int $amountPaise, string $receipt, array $notes = []): array
+    public function createOrder(int $amountPaise, string $receipt, array $notes = [], string $currency = 'INR'): array
     {
         return $this->request('post', '/orders', [
             'amount' => $amountPaise,
-            'currency' => 'INR',
+            'currency' => $currency,
             'receipt' => $receipt,
             'payment_capture' => 1,
             'notes' => $notes,

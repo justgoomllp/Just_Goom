@@ -8,7 +8,7 @@
 <div class="user-content">
   <div class="user-toolbar">
     <a href="{{ route('front.agent.dashboard') }}" class="user-btn user-btn-default">Back to dashboard</a>
-    <strong>Total ₹{{ number_format($total, 2) }}</strong>
+    <strong>Total {{ $total_label }}</strong>
   </div>
   <p class="user-text-muted" style="margin:0 0 16px;">Customer-wise commission for this region, plan, and event.</p>
   <div class="user-table-wrap">
@@ -22,6 +22,7 @@
           <th>Profile %</th>
           <th>Rate</th>
           <th>Commission</th>
+          <th>Status</th>
         </tr>
       </thead>
       <tbody>
@@ -36,12 +37,13 @@
             <td>{{ $row->typeLabel() }}</td>
             <td>{{ $row->formattedPaymentAmount() }}</td>
             <td>{{ (int) $row->profile_percent }}%</td>
-            <td>{{ rtrim(rtrim(number_format((float) $row->rate_percent, 2), '0'), '.') }}%</td>
+            <td>{{ $row->formattedRate() }}</td>
             <td>{{ $row->formattedAmount() }}</td>
+            <td><span class="user-badge {{ $row->statusTone() === 'success' ? 'user-badge-success' : ($row->statusTone() === 'warning' ? 'user-badge-warning' : 'user-badge-info') }}">{{ $row->statusLabel() }}</span></td>
           </tr>
         @empty
           <tr>
-            <td colspan="7" class="user-text-muted" style="text-align:center;padding:24px;">No commission in this slice yet.</td>
+            <td colspan="8" class="user-text-muted" style="text-align:center;padding:24px;">No commission in this slice yet.</td>
           </tr>
         @endforelse
       </tbody>

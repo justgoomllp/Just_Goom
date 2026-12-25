@@ -34,7 +34,7 @@
             <td>
               <span class="user-badge {{ $customer->profile_level === 'complete' ? 'user-badge-success' : ($customer->profile_level === 'medium' ? 'user-badge-warning' : 'user-badge-danger') }}">{{ (int) $customer->profile_percent }}%</span>
             </td>
-            <td>₹{{ number_format((float) $customer->earned_amount, 2) }}</td>
+            <td>{{ $customer->earned_label }}</td>
             <td>
               <div class="user-table-actions">
                 <a href="{{ route('front.agent.customers.show', $customer) }}" class="user-btn user-btn-default user-btn-sm">Details</a>

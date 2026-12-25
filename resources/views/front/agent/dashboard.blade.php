@@ -48,21 +48,21 @@
 @section('content')
 <div class="user-content">
   <div class="user-content-intro">
-    <p>Complete admin-assigned profiles to Green within 48 hours to earn commission. Assign profiles lists only customers Admin assigned to you.</p>
+    <p>You earn commission for customers assigned to you: registration commission on the customer's first payment, and profile commission when you complete the profile to Green (paid after admin approval). Pending approval: {{ $pending_label }} · Paid to you: {{ $paid_label }}.</p>
   </div>
 
   <div class="user-stat-row">
     <div class="user-stat-card yellow">
       <span class="user-stat-icon">👛</span>
       <div class="user-stat-info">
-        <h3>₹{{ number_format($wallet, 2) }}</h3>
-        <span>Wallet balance</span>
+        <h3>{{ $wallet_label }}</h3>
+        <span>Approved — to be paid</span>
       </div>
     </div>
     <div class="user-stat-card grey">
       <span class="user-stat-icon">📅</span>
       <div class="user-stat-info">
-        <h3>₹{{ number_format($this_month, 2) }}</h3>
+        <h3>{{ $this_month_label }}</h3>
         <span>This month</span>
       </div>
     </div>
@@ -83,7 +83,7 @@
     <a href="{{ route('front.agent.earnings') }}" class="user-stat-card red">
       <span class="user-stat-icon">💰</span>
       <div class="user-stat-info">
-        <h3>₹{{ number_format($earned, 2) }}</h3>
+        <h3>{{ $earned_label }}</h3>
         <span>Total commission</span>
       </div>
     </a>

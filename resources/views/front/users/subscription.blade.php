@@ -7,19 +7,18 @@
 @section('content')
 @php
   $formatInr = [\App\Support\PricingCatalog::class, 'formatInr'];
-  $formatUsd = [\App\Support\PricingCatalog::class, 'formatUsd'];
   $catalogByName = collect($catalogPlans)->keyBy('name');
   $currentName = $currentPlan?->name ?? 'None';
   $currentMeta = $catalogByName->get($currentName);
 @endphp
-<div class="user-content pricing-page-content" data-active-region="india">
+<div class="user-content pricing-page-content" data-active-region="{{ $region }}">
       <div class="user-plan-banner">
         <span style="font-size:40px">{{ $currentMeta['icon'] ?? '💳' }}</span>
         <div style="flex:1">
           <h2>{{ $currentPlan?->name ? $currentPlan->name.' Plan' : 'No active plan' }}</h2>
           <p>
-            @if($currentUserPlan && ($currentPlan?->rate ?? 0) > 0)
-              <span class="js-region-price" data-india="{{ $formatInr((int) $currentPlan->rate) }}" data-global="{{ $formatUsd((int) $currentPlan->rate) }}">{{ $formatInr((int) $currentPlan->rate) }}</span>
+            @if($currentUserPlan && $currentPlan && $currentPlan->rateForRegion($region) > 0)
+              <span>{{ $currentPlan->formattedRateForRegion($region) }}</span>
               /year
               @if($currentUserPlan?->next_purchase_date)
                 · Renews on {{ $currentUserPlan->next_purchase_date->format('M j, Y') }}
@@ -34,12 +33,15 @@
         <a href="#plan-cards" class="user-btn user-btn-default">{{ $currentUserPlan ? 'Manage Plan' : 'Choose a Plan' }}</a>
       </div>
 
+      {{-- Prices follow the customer's country: India (INR) or Global (USD). --}}
       <div class="pricing-region-wrap">
-        <div class="pricing-region" role="tablist" aria-label="Pricing region">
-          <button type="button" class="pricing-region-btn active" data-region="india" role="tab" aria-selected="true">India</button>
-          <button type="button" class="pricing-region-btn" data-region="global" role="tab" aria-selected="false">Global</button>
-        </div>
-        <p class="pricing-rate-note" hidden>Global prices are shown in USD, converted from INR at ₹{{ $inrToUsd }} = $1.</p>
+        <p class="pricing-rate-note">
+          @if($region === \App\Models\Plan::REGION_GLOBAL)
+            Showing Global prices in USD, based on your business country.
+          @else
+            Showing India prices in INR, based on your business country.
+          @endif
+        </p>
       </div>
 
       <div class="user-plan-row" id="plan-cards">
@@ -48,7 +50,6 @@
             $meta = $catalogByName->get($plan->name, [
               'icon' => '📦',
               'key' => strtolower($plan->name),
-              'inr' => (int) $plan->rate,
               'tagline' => '',
               'includes_label' => 'Includes:',
               'features' => ['Plan features available after activation'],
@@ -66,7 +67,7 @@
             <span style="font-size:28px">{{ $meta['icon'] }}</span>
             <h3>{{ $plan->name }}</h3>
             <div class="price">
-              <span class="js-region-price" data-india="{{ $formatInr((int) ($meta['inr'] ?? $plan->rate)) }}" data-global="{{ $formatUsd((int) ($meta['inr'] ?? $plan->rate)) }}">{{ $formatInr((int) ($meta['inr'] ?? $plan->rate)) }}</span>
+              <span>{{ $plan->formattedRateForRegion($region) }}</span>
               <small style="font-size:13px;font-weight:400;color:#888">/year</small>
             </div>
             @if(!empty($meta['tagline']))
@@ -80,7 +81,7 @@
             </ul>
             @if($isCurrent)
               <button type="button" class="user-btn user-btn-primary" style="width:100%" disabled>Current Plan</button>
-            @elseif($currentPlan && (float) $plan->rate < (float) $currentPlan->rate)
+            @elseif($currentPlan && (float) $plan->india_rate < (float) $currentPlan->india_rate)
               <p class="user-plan-no-downgrade">Downgrade is not available</p>
             @else
               <form method="POST" action="{{ route('front.users.subscription.order', $plan) }}" class="js-razorpay-checkout">
@@ -148,7 +149,7 @@
                     @php $meta = $catalogByName->get($plan->name); @endphp
                     <th>
                       {{ $plan->name }}
-                      <span class="user-pricing-table-price js-region-price" data-india="{{ $formatInr((int) ($meta['inr'] ?? $plan->rate)) }}" data-global="{{ $formatUsd((int) ($meta['inr'] ?? $plan->rate)) }}">{{ $formatInr((int) ($meta['inr'] ?? $plan->rate)) }}</span>
+                      <span class="user-pricing-table-price">{{ $plan->formattedRateForRegion($region) }}</span>
                     </th>
                   @endforeach
                 </tr>
@@ -179,7 +180,7 @@
                   <p>Custom pricing</p>
                 @else
                   <p>
-                    <span class="js-region-price" data-india="{{ $formatInr($addon['inr']).$addon['period'] }}" data-global="{{ $formatUsd($addon['inr']).$addon['period'] }}">{{ $formatInr($addon['inr']).$addon['period'] }}</span>
+                    <span>{{ $formatInr($addon['inr']).$addon['period'] }}</span>
                   </p>
                 @endif
               </article>

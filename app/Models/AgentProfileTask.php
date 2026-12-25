@@ -18,14 +18,12 @@ class AgentProfileTask extends Model
 
     public const STATUS_GREEN = 'green';
 
-    public const EXCLUSIVE_HOURS = 48;
 
     protected $fillable = [
         'customer_id',
         'source_agent_id',
         'assigned_agent_id',
         'status',
-        'exclusive_until',
         'declined_at',
         'opened_at',
         'locked_at',
@@ -33,7 +31,6 @@ class AgentProfileTask extends Model
     ];
 
     protected $casts = [
-        'exclusive_until' => 'datetime',
         'declined_at' => 'datetime',
         'opened_at' => 'datetime',
         'locked_at' => 'datetime',
@@ -75,19 +72,6 @@ class AgentProfileTask extends Model
             self::STATUS_GREEN => 'user-badge-success',
             default => 'user-badge-muted',
         };
-    }
-
-    public function exclusiveRemainingLabel(): ?string
-    {
-        if ($this->status !== self::STATUS_EXCLUSIVE || ! $this->exclusive_until) {
-            return null;
-        }
-
-        if ($this->exclusive_until->lte(now())) {
-            return 'Expired';
-        }
-
-        return $this->exclusive_until->diffForHumans(now(), true).' left';
     }
 
     public function canDecline(User $agent): bool

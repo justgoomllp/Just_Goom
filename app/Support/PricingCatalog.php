@@ -4,16 +4,9 @@ namespace App\Support;
 
 class PricingCatalog
 {
-    public const USD_RATE = 83;
-
     public static function formatInr(int $amount): string
     {
         return '₹'.number_format($amount, 0);
-    }
-
-    public static function formatUsd(int $amount): string
-    {
-        return '$'.number_format((int) round($amount / self::USD_RATE), 0);
     }
 
     /**
@@ -34,7 +27,6 @@ class PricingCatalog
                 'key' => 'silver',
                 'name' => 'Silver',
                 'icon' => '🥈',
-                'inr' => 3000,
                 'tagline' => 'Ideal for startups and small businesses.',
                 'includes_label' => 'Includes:',
                 'cta' => 'Choose Silver',
@@ -77,7 +69,6 @@ class PricingCatalog
                 'key' => 'gold',
                 'name' => 'Gold',
                 'icon' => '🥇',
-                'inr' => 5000,
                 'popular' => true,
                 'tagline' => 'Ideal for growing businesses that want more exposure.',
                 'includes_label' => 'Everything in Silver, plus:',
@@ -118,7 +109,6 @@ class PricingCatalog
                 'key' => 'platinum',
                 'name' => 'Platinum',
                 'icon' => '💎',
-                'inr' => 7000,
                 'tagline' => 'Designed for businesses seeking maximum visibility and lead generation.',
                 'includes_label' => 'Everything in Gold, plus:',
                 'cta' => 'Choose Platinum',
@@ -239,7 +229,8 @@ class PricingCatalog
         return [
             [
                 'name' => 'Silver',
-                'rate' => 3000,
+                'india_rate' => 3000,
+                'global_rate' => 36,
                 'duration_days' => 365,
                 'max_video_size_mb' => 5,
                 'max_video_count' => 2,
@@ -253,7 +244,8 @@ class PricingCatalog
             ],
             [
                 'name' => 'Gold',
-                'rate' => 5000,
+                'india_rate' => 5000,
+                'global_rate' => 60,
                 'duration_days' => 365,
                 'max_video_size_mb' => 5,
                 'max_video_count' => 5,
@@ -267,7 +259,8 @@ class PricingCatalog
             ],
             [
                 'name' => 'Platinum',
-                'rate' => 7000,
+                'india_rate' => 7000,
+                'global_rate' => 84,
                 'duration_days' => 365,
                 'max_video_size_mb' => 5,
                 'max_video_count' => 10,
