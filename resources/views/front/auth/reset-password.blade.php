@@ -45,13 +45,13 @@
           <input type="hidden" name="token" value="{{ $token }}">
           <div class="form-group" data-field="email">
             <label for="resetEmail">Email Address <span class="req">*</span></label>
-            <input type="email" id="resetEmail" name="email" class="form-input @error('email') is-invalid @enderror" placeholder="you@example.com" value="{{ old('email', $email) }}" autocomplete="email" readonly="true" maxlength="191" required>
+            <input type="email" id="resetEmail" name="email" autocomplete="off" data-no-autofill class="form-input @error('email') is-invalid @enderror" placeholder="you@example.com" value="{{ old('email', $email) }}" readonly="true" maxlength="254" required>
             <span class="field-error">@error('email'){{ $message }}@enderror</span>
           </div>
           <div class="form-group" data-field="password">
             <label for="resetPassword">New Password <span class="req">*</span></label>
             <div class="password-input-wrap">
-              <input type="password" id="resetPassword" name="password" class="form-input @error('password') is-invalid @enderror" placeholder="Enter a new password" autocomplete="new-password" required minlength="8">
+              <input type="password" id="resetPassword" name="password" autocomplete="new-password" data-no-autofill maxlength="{{ \App\Support\PasswordRules::MAX_LENGTH }}" class="form-input @error('password') is-invalid @enderror" placeholder="Enter a new password" required minlength="8">
               <button type="button" class="password-visibility-toggle" data-password-toggle="resetPassword" aria-controls="resetPassword" aria-label="Show new password" aria-pressed="false"><i class="fa fa-eye" aria-hidden="true"></i></button>
             </div>
             <span class="field-error">@error('password'){{ $message }}@enderror</span>
@@ -59,7 +59,7 @@
           <div class="form-group" data-field="password_confirmation">
             <label for="resetPasswordConfirmation">Confirm New Password <span class="req">*</span></label>
             <div class="password-input-wrap">
-              <input type="password" id="resetPasswordConfirmation" name="password_confirmation" class="form-input" placeholder="Confirm your new password" autocomplete="new-password" required>
+              <input type="password" id="resetPasswordConfirmation" name="password_confirmation" autocomplete="new-password" data-no-autofill maxlength="{{ \App\Support\PasswordRules::MAX_LENGTH }}" class="form-input" placeholder="Confirm your new password" required>
               <button type="button" class="password-visibility-toggle" data-password-toggle="resetPasswordConfirmation" aria-controls="resetPasswordConfirmation" aria-label="Show password confirmation" aria-pressed="false"><i class="fa fa-eye" aria-hidden="true"></i></button>
             </div>
             <span class="field-error">@error('password_confirmation'){{ $message }}@enderror</span>

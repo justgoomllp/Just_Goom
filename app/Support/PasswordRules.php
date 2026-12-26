@@ -9,24 +9,26 @@ use Illuminate\Validation\Rules\Password;
  */
 class PasswordRules
 {
+    public const MAX_LENGTH = 32;
+
     public static function required(): array
     {
-        return ['required', 'string', 'max:255', 'confirmed', self::policy()];
+        return ['required', 'string', 'max:'.self::MAX_LENGTH, 'confirmed', self::policy()];
     }
 
     public static function requiredUnconfirmed(): array
     {
-        return ['required', 'string', 'max:255', self::policy()];
+        return ['required', 'string', 'max:'.self::MAX_LENGTH, self::policy()];
     }
 
     public static function optional(): array
     {
-        return ['nullable', 'string', 'max:255', self::policy()];
+        return ['nullable', 'string', 'max:'.self::MAX_LENGTH, self::policy()];
     }
 
     public static function optionalConfirmed(): array
     {
-        return ['nullable', 'string', 'max:255', 'confirmed', self::policy()];
+        return ['nullable', 'string', 'max:'.self::MAX_LENGTH, 'confirmed', self::policy()];
     }
 
     public static function policy(): Password
@@ -42,6 +44,7 @@ class PasswordRules
         return [
             "{$field}.required" => 'Password is required.',
             "{$field}.min" => 'Password must be at least 8 characters.',
+            "{$field}.max" => 'Password must not be more than '.self::MAX_LENGTH.' characters.',
             "{$field}.confirmed" => 'Password confirmation does not match.',
             "{$field}.mixed" => 'Password must include at least one uppercase and one lowercase letter.',
             "{$field}.numbers" => 'Password must include at least one number.',
@@ -51,6 +54,6 @@ class PasswordRules
 
     public static function hint(): string
     {
-        return 'Min 8 characters with uppercase, lowercase, number, and special character.';
+        return '8 to '.self::MAX_LENGTH.' characters with uppercase, lowercase, number, and special character.';
     }
 }

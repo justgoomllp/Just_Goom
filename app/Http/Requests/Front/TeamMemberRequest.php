@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Front;
 
+use App\Support\EmailAddress;
 use App\Support\SafeText;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -37,7 +38,7 @@ class TeamMemberRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:150', SafeText::personRule()],
             'designation' => ['required', 'string', 'max:150', SafeText::titleRule()],
-            'email' => ['required', 'email', 'max:191'],
+            'email' => ['required', ...EmailAddress::rules()],
             'phone' => ['required', 'digits:10'],
             'department_select' => ['nullable', 'string'],
             'department_other' => ['nullable', 'required_if:department_select,__other__', 'string', 'max:100', SafeText::titleRule()],
@@ -59,7 +60,7 @@ class TeamMemberRequest extends FormRequest
             'designation.regex' => SafeText::titleMessage('Designation'),
             'email.required' => 'Email is required.',
             'email.email' => 'Enter a valid email address.',
-            'email.max' => 'Email must not exceed 191 characters.',
+            'email.max' => 'Email must not exceed 254 characters.',
             'phone.required' => 'Phone number is required.',
             'phone.digits' => 'Phone number must be exactly 10 digits.',
             'department_other.required_if' => 'Please enter a department name when Other is selected.',

@@ -60,6 +60,11 @@ class SettingService
                 'description' => 'Send in-app messages to front users.',
                 'locked' => false,
             ],
+            'contact-messages' => [
+                'label' => 'Contact Messages',
+                'description' => 'Messages sent from the website Contact page.',
+                'locked' => false,
+            ],
             'settings' => [
                 'label' => 'Settings',
                 'description' => 'Control which admin modules are available.',

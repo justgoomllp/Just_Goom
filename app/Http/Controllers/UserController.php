@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\RespondsToAdminAjax;
 use App\Http\Requests\Admin\UserRequest;
 use App\Models\Category;
+use App\Models\Plan;
 use App\Models\SubCategory;
 use App\Models\User;
 use App\Services\Admin\UserService;
+use App\Support\PricingCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -23,8 +25,9 @@ class UserController extends Controller
     public function index()
     {
         $categories = Category::orderBy('name')->get(['id', 'name']);
+        $plans = Plan::whereIn('name', PricingCatalog::purchasableNames())->orderBy('id')->get(['id', 'name']);
 
-        return view('admin.users.index', compact('categories'));
+        return view('admin.users.index', compact('categories', 'plans'));
     }
 
     public function datatable(Request $request)

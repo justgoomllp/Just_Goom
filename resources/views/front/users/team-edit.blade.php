@@ -37,7 +37,7 @@
           <div class="user-form-row">
             <div class="user-form-group" data-field="email">
               <label>Email *</label>
-              <input type="email" name="email" class="user-form-control @error('email') is-invalid @enderror" value="{{ old('email', $team->email) }}" maxlength="191">
+              <input type="email" name="email" class="user-form-control @error('email') is-invalid @enderror" value="{{ old('email', $team->email) }}" maxlength="254">
               <small class="user-field-error">@error('email'){{ $message }}@enderror</small>
             </div>
             <div class="user-form-group" data-field="phone">
@@ -85,5 +85,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('front/assets/js/team-form.js') }}"></script>
+<script src="{{ asset('front/assets/js/team-form.js') }}?v=3"></script>
 @endpush

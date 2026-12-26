@@ -34,13 +34,13 @@
           @csrf
           <div class="form-group" data-field="login">
             <label for="loginEmail">Email or Agent ID <span class="req">*</span></label>
-            <input type="text" id="loginEmail" name="login" class="form-input @error('login') is-invalid @enderror" placeholder="you@example.com or Agent ID" value="{{ old('login') }}" autocomplete="username" maxlength="191">
+            <input type="text" id="loginEmail" name="login" autocomplete="off" data-no-autofill class="form-input @error('login') is-invalid @enderror" placeholder="you@example.com or Agent ID" value="{{ old('login') }}" maxlength="254">
             <span class="field-error">@error('login'){{ $message }}@enderror</span>
           </div>
           <div class="form-group" data-field="password">
             <label for="loginPassword">Password <span class="req">*</span></label>
             <div class="password-input-wrap">
-              <input type="password" id="loginPassword" name="password" class="form-input @error('password') is-invalid @enderror" placeholder="Enter your password">
+              <input type="password" id="loginPassword" name="password" autocomplete="new-password" data-no-autofill class="form-input @error('password') is-invalid @enderror" placeholder="Enter your password">
               <button type="button" class="password-visibility-toggle" data-password-toggle="loginPassword" aria-controls="loginPassword" aria-label="Show password" aria-pressed="false"><i class="fa fa-eye" aria-hidden="true"></i></button>
             </div>
             <span class="field-error">@error('password'){{ $message }}@enderror</span>
@@ -60,7 +60,7 @@
             @csrf
             <div class="form-group" data-field="resend_email">
               <label for="resendEmail">Email Address <span class="req">*</span></label>
-              <input type="email" id="resendEmail" name="email" class="form-input @error('email') is-invalid @enderror" placeholder="you@example.com" value="{{ old('email') }}" required>
+              <input type="email" id="resendEmail" name="email" autocomplete="off" data-no-autofill class="form-input @error('email') is-invalid @enderror" placeholder="you@example.com" value="{{ old('email') }}" required>
               <span class="field-error">@error('email'){{ $message }}@enderror</span>
             </div>
             <button type="submit" class="btn btn-outline btn-block">Resend verification link</button>

@@ -6,7 +6,7 @@
   <title>@yield('title', 'Dashboard — Just Goom')</title>
   <meta name="csrf-token" content="{{ csrf_token() }}">
   @include('partials.favicon')
-  <link rel="stylesheet" href="{{ asset('front/assets/css/users.css') }}?v=3">
+  <link rel="stylesheet" href="{{ asset('front/assets/css/users.css') }}?v=5">
   <link rel="stylesheet" href="{{ asset('assets/vendors/font-awesome/css/font-awesome.min.css') }}">
   @stack('styles')
 </head>
@@ -30,6 +30,8 @@
   @endif
   @include('front.partials.users.confirm-modal')
 
+  <script src="{{ asset('assets/js/no-autofill.js') }}?v=1"></script>
+  <script src="{{ asset('assets/js/email-check.js') }}?v=1"></script>
   @stack('scripts')
   @php
     $jgFlash = array_filter([

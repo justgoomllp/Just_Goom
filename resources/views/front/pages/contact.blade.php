@@ -107,21 +107,25 @@
             <span data-step="message">Message</span>
           </div>
         </div>
-        <form class="contact-form" id="contactForm">
-          <div class="contact-form-success" hidden>
+        <form class="contact-form{{ session('contact_sent') ? ' is-sent' : '' }}" id="contactForm" method="POST" action="{{ route('front.contact.send') }}">
+            @csrf
+          <div class="contact-form-success" @unless(session('contact_sent')) hidden @endunless>
             <strong>Message received</strong>
             <span>Thank you. We will contact you within 24–48 business hours.</span>
             <button type="button" class="btn btn-outline-primary" id="contactFormReset">Send another</button>
           </div>
           <div class="contact-form-fields">
+            <div style="position:absolute;left:-9999px;" aria-hidden="true">
+              <input type="text" name="website" tabindex="-1" autocomplete="off">
+            </div>
             <div class="contact-form-row">
               <div class="form-group">
                 <label for="contactName">Full Name <span class="req">*</span></label>
-                <input type="text" id="contactName" class="form-input" placeholder="Your full name" required>
+                <input type="text" id="contactName" name="name" value="{{ old('name') }}" class="form-input" placeholder="Your full name" required minlength="2" maxlength="100">
               </div>
               <div class="form-group">
                 <label for="contactEmail">Email Address <span class="req">*</span></label>
-                <input type="email" id="contactEmail" class="form-input" placeholder="you@example.com" required>
+                <input type="email" id="contactEmail" name="email" value="{{ old('email') }}" maxlength="254" data-email-check class="form-input" placeholder="you@example.com" required>
               </div>
             </div>
             <div class="contact-form-row">
@@ -129,28 +133,25 @@
                 <label for="contactPhone">Mobile Number</label>
                 <div class="phone-input">
                   <span class="phone-prefix">+91</span>
-                  <input type="tel" id="contactPhone" class="form-input" placeholder="Mobile number">
+                  <input type="tel" id="contactPhone" name="phone" value="{{ old('phone') }}" maxlength="16" class="form-input" placeholder="Mobile number">
                 </div>
               </div>
               <div class="form-group">
                 <label for="contactSubject">Subject <span class="req">*</span></label>
-                <select id="contactSubject" class="form-input" required>
+                <select id="contactSubject" name="subject" class="form-input" required>
                   <option value="">Select a subject</option>
-                  <option>General Enquiry</option>
-                  <option>List My Business</option>
-                  <option>Buyer Inquiry Support</option>
-                  <option>Profile Verification</option>
-                  <option>Partnership / Advertising</option>
-                  <option>Technical Support</option>
-                  <option>Feedback</option>
+                  @foreach(\App\Support\ContactSubjects::ALL as $contactSubject)
+                    <option @selected(old('subject') === $contactSubject)>{{ $contactSubject }}</option>
+                  @endforeach
                 </select>
               </div>
             </div>
             <div class="form-group">
               <label for="contactMessage">Message <span class="req">*</span></label>
-              <textarea id="contactMessage" class="form-input contact-textarea" rows="5" placeholder="Tell us about your business or enquiry…" required maxlength="1200"></textarea>
+              <textarea id="contactMessage" name="message" minlength="10" class="form-input contact-textarea" rows="5" placeholder="Tell us about your business or enquiry…" required maxlength="1200">{{ old('message') }}</textarea>
               <span class="contact-char" id="contactChar">0 / 1200</span>
             </div>
+            <p id="contactFormError" class="contact-form-error" role="alert" @unless($errors->any()) hidden @endunless>{{ $errors->first() }}</p>
             <button type="submit" class="btn btn-accent btn-lg contact-submit">
               <span>Send Message</span>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>

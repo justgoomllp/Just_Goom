@@ -29,10 +29,10 @@
       }
     },
     email: {
-      test: function (v) { return v.length > 0 && v.length <= 191 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); },
+      test: function (v) { return v.length > 0 && v.length <= 254 && !window.jgEmailError(v); },
       message: function (v) {
         if (v.length === 0) return 'Email is required.';
-        if (v.length > 191) return 'Email must not exceed 191 characters.';
+        if (v.length > 254) return 'Email must not exceed 254 characters.';
         return 'Enter a valid email address.';
       }
     },

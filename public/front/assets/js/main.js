@@ -279,10 +279,60 @@ function initContactForm() {
 
   var success = form.querySelector('.contact-form-success');
 
-  form.addEventListener('submit', (e) => {
+  var errorBox = document.getElementById('contactFormError');
+  var submitBtn = form.querySelector('.contact-submit');
+  var submitLabel = submitBtn ? submitBtn.querySelector('span') : null;
+  var sending = false;
+
+  function showError(text) {
+    if (!errorBox) return;
+    errorBox.textContent = text;
+    errorBox.hidden = !text;
+  }
+
+  function setSending(on) {
+    sending = on;
+    if (submitBtn) submitBtn.disabled = on;
+    if (submitLabel) submitLabel.textContent = on ? 'Sending...' : 'Send Message';
+  }
+
+  form.addEventListener('submit', function(e) {
     e.preventDefault();
-    form.classList.add('is-sent');
-    if (success) success.removeAttribute('hidden');
+    if (sending) return;
+    showError('');
+    setSending(true);
+
+    fetch(form.action, {
+      method: 'POST',
+      body: new FormData(form),
+      headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      credentials: 'same-origin'
+    }).then(function(response) {
+      return response.json().catch(function() { return {}; }).then(function(data) {
+        if (response.ok) {
+          form.classList.add('is-sent');
+          if (success) success.removeAttribute('hidden');
+          return;
+        }
+        if (response.status === 422 && data.errors) {
+          var field = Object.keys(data.errors)[0];
+          showError(data.errors[field][0]);
+          if (form.elements[field]) form.elements[field].focus();
+        } else if (response.status === 419) {
+          showError('This page has expired. Please refresh it and send your message again.');
+        } else if (response.status === 429) {
+          showError('Too many messages sent. Please wait a minute and try again.');
+        } else {
+          showError(response.status === 503 && data.message
+            ? data.message
+            : 'Your message could not be sent right now. Please try again, or email us at info@justgoom.com.');
+        }
+      });
+    }).catch(function() {
+      showError('Your message could not be sent. Please check your internet connection and try again.');
+    }).then(function() {
+      setSending(false);
+    });
   });
 
   if (resetBtn) {

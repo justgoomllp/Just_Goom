@@ -1,4 +1,5 @@
-@if ($paginator->hasPages())
+{{-- With a single page, Prev and Next are shown disabled. --}}
+@if ($paginator->hasPages() || $paginator->count() > 0)
 <nav class="user-pagination" aria-label="Pagination">
   @if ($paginator->onFirstPage())
     <span class="user-pagination-disabled" aria-disabled="true" aria-label="Previous">‹</span>

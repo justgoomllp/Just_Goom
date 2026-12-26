@@ -37,7 +37,7 @@ class RegisterService
                 'sub_category_id' => is_array($data['sub_category_id'] ?? null)
                     ? implode(',', array_unique(array_map('strval', $data['sub_category_id'])))
                     : ($data['sub_category_id'] ?? null),
-                'status' => 1,
+                'status' => null, // Active once the email is verified.
                 'email_verified_at' => null,
                 'referral_code' => NULL,
                 'referred_by_id' => $referredById,

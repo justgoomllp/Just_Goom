@@ -6,6 +6,10 @@
 
 @push('styles')
 <style>
+  .password-input-wrap { position: relative; }
+  .password-input-wrap .form-input { padding-right: 64px; }
+  .password-visibility-toggle { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); border: 0; padding: 4px; background: transparent; color: #2563eb; font-size: 16px; cursor: pointer; }
+  .password-visibility-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
   .field-error { display: block; margin-top: 4px; font-size: 12px; color: #c0392b; min-height:2px; }
   .form-input.is-invalid { border-color: #c0392b; }
   .form-input-readonly { background: #f5f7fa; color: #5a6473; cursor: not-allowed; }
@@ -203,12 +207,12 @@
           <div class="auth-form-row">
             <div class="form-group" data-field="fname">
               <label for="regFname">First Name <span class="req">*</span></label>
-              <input type="text" id="regFname" name="fname" class="form-input @error('fname') is-invalid @enderror" placeholder="First name" value="{{ old('fname') }}" maxlength="100" autocomplete="given-name">
+              <input type="text" id="regFname" name="fname" class="form-input @error('fname') is-invalid @enderror" placeholder="First name" value="{{ old('fname') }}" maxlength="{{ \App\Support\SafeText::PERSON_NAME_MAX }}" autocomplete="given-name">
               <span class="field-error">@error('fname'){{ $message }}@enderror</span>
             </div>
             <div class="form-group" data-field="lname">
               <label for="regLname">Last Name <span class="req">*</span></label>
-              <input type="text" id="regLname" name="lname" class="form-input @error('lname') is-invalid @enderror" placeholder="Last name" value="{{ old('lname') }}" maxlength="100" autocomplete="family-name">
+              <input type="text" id="regLname" name="lname" class="form-input @error('lname') is-invalid @enderror" placeholder="Last name" value="{{ old('lname') }}" maxlength="{{ \App\Support\SafeText::PERSON_NAME_MAX }}" autocomplete="family-name">
               <span class="field-error">@error('lname'){{ $message }}@enderror</span>
             </div>
           </div>
@@ -223,25 +227,31 @@
             </div>
             <div class="form-group" data-field="email">
               <label for="regEmail">Email Address <span class="req">*</span></label>
-              <input type="email" id="regEmail" name="email" class="form-input @error('email') is-invalid @enderror" placeholder="you@example.com" value="{{ old('email') }}" maxlength="191" autocomplete="email">
+              <input type="email" id="regEmail" name="email" autocomplete="off" data-no-autofill class="form-input @error('email') is-invalid @enderror" placeholder="you@example.com" value="{{ old('email') }}" maxlength="254">
               <span class="field-error">@error('email'){{ $message }}@enderror</span>
             </div>
           </div>
           <div class="auth-form-row">
             <div class="form-group" data-field="password">
               <label for="regPassword">Password <span class="req">*</span></label>
-              <input type="password" id="regPassword" name="password" class="form-input @error('password') is-invalid @enderror" placeholder="Create password" minlength="8" maxlength="255" autocomplete="new-password" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}">
+              <div class="password-input-wrap">
+                <input type="password" id="regPassword" name="password" autocomplete="new-password" data-no-autofill class="form-input @error('password') is-invalid @enderror" placeholder="Create password" minlength="8" maxlength="{{ \App\Support\PasswordRules::MAX_LENGTH }}" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}">
+                <button type="button" class="password-visibility-toggle" data-password-toggle="regPassword" aria-controls="regPassword" aria-label="Show password" aria-pressed="false"><i class="fa fa-eye" aria-hidden="true"></i></button>
+              </div>
               <span class="field-error">@error('password'){{ $message }}@enderror</span>
             </div>
             <div class="form-group" data-field="password_confirmation">
               <label for="regConfirm">Confirm Password <span class="req">*</span></label>
-              <input type="password" id="regConfirm" name="password_confirmation" class="form-input @error('password_confirmation') is-invalid @enderror" placeholder="Confirm password" minlength="8" maxlength="255" autocomplete="new-password">
+              <div class="password-input-wrap">
+                <input type="password" id="regConfirm" name="password_confirmation" autocomplete="new-password" data-no-autofill class="form-input @error('password_confirmation') is-invalid @enderror" placeholder="Confirm password" minlength="8" maxlength="{{ \App\Support\PasswordRules::MAX_LENGTH }}">
+                <button type="button" class="password-visibility-toggle" data-password-toggle="regConfirm" aria-controls="regConfirm" aria-label="Show confirm password" aria-pressed="false"><i class="fa fa-eye" aria-hidden="true"></i></button>
+              </div>
               <span class="field-error">@error('password_confirmation'){{ $message }}@enderror</span>
             </div>
           </div>
           <div class="form-group" data-field="referral_code">
             <label for="regReferral">Referral Code</label>
-            <input type="text" id="regReferral" name="referral_code" class="form-input @error('referral_code') is-invalid @enderror" placeholder="8-character agent code (optional)" value="{{ old('referral_code', $prefillReferral ?? '') }}" maxlength="8" minlength="8" autocomplete="off" pattern="[A-Za-z0-9]{8}">
+            <input type="text" id="regReferral" name="referral_code" class="form-input @error('referral_code') is-invalid @enderror" placeholder="8-character agent code (optional)" value="{{ $referralLocked ? $prefillReferral : old('referral_code', $prefillReferral) }}" @if($referralLocked) readonly tabindex="-1" style="background:#f1f5f9;color:#64748b;border-color:var(--border);cursor:not-allowed;" @endif maxlength="8" minlength="8" autocomplete="off" pattern="[A-Za-z0-9]{8}">
             <span class="field-error">@error('referral_code'){{ $message }}@enderror</span>
           </div>
           <div class="form-group" data-field="terms">
@@ -267,5 +277,20 @@
   window.REGISTER_CHECK_SLUG_URL = '/register/check-slug';
   window.REGISTER_OLD = @json($registerOld);
 </script>
-<script src="{{ asset('front/assets/js/register.js') }}"></script>
+<script>
+  document.querySelectorAll('[data-password-toggle]').forEach(function (toggle) {
+    toggle.addEventListener('click', function () {
+      var password = document.getElementById(toggle.getAttribute('data-password-toggle'));
+      var icon = toggle.querySelector('i');
+      var isVisible = password.type === 'text';
+
+      password.type = isVisible ? 'password' : 'text';
+      icon.classList.toggle('fa-eye', isVisible);
+      icon.classList.toggle('fa-eye-slash', !isVisible);
+      toggle.setAttribute('aria-label', (isVisible ? 'Show' : 'Hide') + (password.id === 'regConfirm' ? ' confirm password' : ' password'));
+      toggle.setAttribute('aria-pressed', String(!isVisible));
+    });
+  });
+</script>
+<script src="{{ asset('front/assets/js/register.js') }}?v=3"></script>
 @endpush

@@ -100,7 +100,7 @@ class AdminDataTable
         ]);
     }
 
-    public static function userStatusChoices(string $action, int $status, array $extra = []): string
+    public static function userStatusChoices(string $action, ?int $status, array $extra = []): string
     {
         return view('admin.partials.user-status-choices', array_merge([
             'action' => $action,

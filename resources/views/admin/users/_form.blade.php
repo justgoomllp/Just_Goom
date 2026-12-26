@@ -2,7 +2,7 @@
     <div class="col-md-6">
         <div class="form-group">
             <label for="fname">First Name <span class="req">*</span></label>
-            <input type="text" name="fname" id="fname" value="{{ old('fname', $user->fname ?? '') }}" class="form-control @error('fname') is-invalid @enderror" placeholder="First name" required minlength="2" maxlength="100" data-required-message="First name is required." data-min-message="First name must be at least 2 characters." pattern="{{ \App\Support\SafeText::PERSON_HTML }}" data-pattern-message="{{ \App\Support\SafeText::personMessage('First name') }}">
+            <input type="text" name="fname" id="fname" value="{{ old('fname', $user->fname ?? '') }}" class="form-control @error('fname') is-invalid @enderror" placeholder="First name" required minlength="2" maxlength="{{ \App\Support\SafeText::PERSON_NAME_MAX }}" data-required-message="First name is required." data-min-message="First name must be at least 2 characters." pattern="{{ \App\Support\SafeText::PERSON_HTML }}" data-pattern-message="{{ \App\Support\SafeText::personMessage('First name') }}">
             @error('fname')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
@@ -11,7 +11,7 @@
     <div class="col-md-6">
         <div class="form-group">
             <label for="lname">Last Name <span class="req">*</span></label>
-            <input type="text" name="lname" id="lname" value="{{ old('lname', $user->lname ?? '') }}" class="form-control @error('lname') is-invalid @enderror" placeholder="Last name" required minlength="2" maxlength="100" data-required-message="Last name is required." data-min-message="Last name must be at least 2 characters." pattern="{{ \App\Support\SafeText::PERSON_HTML }}" data-pattern-message="{{ \App\Support\SafeText::personMessage('Last name') }}">
+            <input type="text" name="lname" id="lname" value="{{ old('lname', $user->lname ?? '') }}" class="form-control @error('lname') is-invalid @enderror" placeholder="Last name" required minlength="2" maxlength="{{ \App\Support\SafeText::PERSON_NAME_MAX }}" data-required-message="Last name is required." data-min-message="Last name must be at least 2 characters." pattern="{{ \App\Support\SafeText::PERSON_HTML }}" data-pattern-message="{{ \App\Support\SafeText::personMessage('Last name') }}">
             @error('lname')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
@@ -23,7 +23,10 @@
     <div class="col-md-6">
         <div class="form-group">
             <label for="email">Email <span class="req">*</span></label>
-            <input type="email" name="email" id="email" value="{{ old('email', $user->email ?? '') }}" class="form-control @error('email') is-invalid @enderror" placeholder="Email address" maxlength="191" @required(empty($user)) @disabled(! empty($user)) data-required-message="Email is required." data-type-message="Enter a valid email address.">
+            <input type="email" name="email" autocomplete="off" data-no-autofill id="email" value="{{ old('email', $user->email ?? '') }}" class="form-control @error('email') is-invalid @enderror" placeholder="Email address" maxlength="254" required data-required-message="Email is required." data-type-message="Enter a valid email address." data-unique-url="{{ route('admin.users.check-unique') }}" data-email-strict data-unique-param="email" data-unique-message="This email is already registered." @if (! empty($user)) data-unique-ignore="{{ $user->id }}" @endif>
+            @if (! empty($user))
+                <small class="form-text text-muted">After a change, this user signs in with the new email. Untick "Email verified" to make them verify it first.</small>
+            @endif
             @error('email')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
@@ -32,7 +35,7 @@
     <div class="col-md-6">
         <div class="form-group">
             <label for="password">Password @if (empty($user))<span class="req">*</span>@endif{{ empty($user) ? '' : ' (leave blank to keep current)' }}</label>
-            <input type="password" name="password" id="password" class="form-control @error('password') is-invalid @enderror" minlength="8" maxlength="255" @required(empty($user)) data-required-message="Password is required." data-min-message="Password must be at least 8 characters." pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}" data-pattern-message="{{ \App\Support\PasswordRules::hint() }}">
+            <input type="password" name="password" autocomplete="new-password" data-no-autofill id="password" class="form-control @error('password') is-invalid @enderror" minlength="8" maxlength="{{ \App\Support\PasswordRules::MAX_LENGTH }}" @required(empty($user)) data-required-message="Password is required." data-min-message="Password must be at least 8 characters." pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}" data-pattern-message="{{ \App\Support\PasswordRules::hint() }}">
             <small class="form-text text-muted">{{ \App\Support\PasswordRules::hint() }}</small>
             @error('password')
                 <div class="invalid-feedback">{{ $message }}</div>
@@ -59,12 +62,19 @@
     </div>
     <div class="col-md-4">
         <div class="form-group">
-            <label for="status">Status <span class="req">*</span></label>
-            <select name="status" id="status" class="form-control @error('status') is-invalid @enderror" required data-required-message="Please select a status.">
-                <option value="1" {{ (string) old('status', $user->status ?? 1) === '1' ? 'selected' : '' }}>Active</option>
-                <option value="0" {{ (string) old('status', $user->status ?? '') === '0' ? 'selected' : '' }}>Inactive</option>
-                <option value="2" {{ (string) old('status', $user->status ?? '') === '2' ? 'selected' : '' }}>Blocked</option>
+            <label for="status">Status</label>
+            <select name="status" id="status" class="form-control @error('status') is-invalid @enderror">
+                @php $selectedStatus = (string) old('status', $user->status ?? ''); @endphp
+                @if (empty($user) || $user->status === null)
+                    <option value="" {{ $selectedStatus === '' ? 'selected' : '' }}>None</option>
+                @endif
+                <option value="1" {{ $selectedStatus === '1' ? 'selected' : '' }}>Active</option>
+                <option value="0" {{ $selectedStatus === '0' ? 'selected' : '' }}>Inactive</option>
+                <option value="2" {{ $selectedStatus === '2' ? 'selected' : '' }}>Blocked</option>
             </select>
+            @if (empty($user) || $user->status === null)
+                <small class="form-text text-muted">None becomes Active after the email is verified.</small>
+            @endif
             @error('status')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
@@ -191,7 +201,7 @@
     <div class="col-md-6">
         <div class="form-group">
             <label for="referral_code">Referral Code</label>
-            <input type="text" name="referral_code" id="referral_code" value="{{ old('referral_code', $user->referral_code ?? '') }}" class="form-control @error('referral_code') is-invalid @enderror" placeholder="{{ empty($user) ? '8 characters, auto-generated if empty' : '' }}" maxlength="8" minlength="8" autocomplete="off" pattern="[A-Za-z0-9]{8}" data-uppercase="1" data-min-message="Referral code must be exactly 8 characters." data-pattern-message="Referral code must be exactly 8 letters or numbers." data-unique-url="{{ route('admin.users.check-unique') }}" data-unique-param="referral_code" data-unique-message="This referral code is already in use." @disabled(! empty($user))>
+            <input type="text" name="referral_code" id="referral_code" value="{{ old('referral_code', $user->referral_code ?? '') }}" class="form-control @error('referral_code') is-invalid @enderror" placeholder="{{ empty($user) ? ($selectedType === 'agent' ? '8 characters, auto-generated if empty' : 'Only for agents') : '' }}" maxlength="8" minlength="8" autocomplete="off" pattern="[A-Za-z0-9]{8}" data-uppercase="1" data-min-message="Referral code must be exactly 8 characters." data-pattern-message="Referral code must be exactly 8 letters or numbers." data-unique-url="{{ route('admin.users.check-unique') }}" data-unique-param="referral_code" data-unique-message="This referral code is already in use." @disabled(! empty($user) || $selectedType !== 'agent')>
             @error('referral_code')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
@@ -239,6 +249,32 @@
 @endpush
 
 @push('scripts')
+    @if (empty($user))
+        <script>
+            // Only agents have a referral code: keep the field disabled for User / Admin.
+            (function () {
+                var role = document.getElementById('type');
+                var code = document.getElementById('referral_code');
+
+                function syncReferralCode() {
+                    var isAgent = role.value === 'agent';
+                    code.disabled = !isAgent;
+                    code.placeholder = isAgent ? '8 characters, auto-generated if empty' : 'Only for agents';
+
+                    if (!isAgent) {
+                        code.value = '';
+                        code.classList.remove('is-invalid');
+                        code.parentNode.querySelectorAll('.invalid-feedback').forEach(function (error) {
+                            error.remove();
+                        });
+                    }
+                }
+
+                role.addEventListener('change', syncReferralCode);
+                syncReferralCode();
+            })();
+        </script>
+    @endif
     <script>
         (function () {
             var categorySelect = document.getElementById('category_id');

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,6 +24,35 @@ class User extends Authenticatable implements MustVerifyEmail
     public const STATUS_ACTIVE = 1;
 
     public const STATUS_BLOCKED = 2;
+
+    /**
+     * Status is NULL ("None") until the email is verified, then it becomes Active.
+     * A status set by the admin (Inactive / Blocked) is never changed here.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (User $user) {
+            $statusLoaded = ! $user->exists || array_key_exists('status', $user->getAttributes());
+
+            if ($statusLoaded && $user->status === null && $user->email_verified_at !== null) {
+                $user->status = self::STATUS_ACTIVE;
+            }
+        });
+    }
+
+    /**
+     * Listing filter: 0 / 1 / 2, or "none" for accounts without a status.
+     */
+    public function scopeFilterStatus(Builder $query, mixed $status): void
+    {
+        if ($status === null || $status === '') {
+            return;
+        }
+
+        $status === 'none'
+            ? $query->whereNull('status')
+            : $query->where('status', (int) $status);
+    }
 
     public function isAdmin(): bool
     {
@@ -46,7 +76,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function statusLabel(): string
     {
-        return match ((int) $this->status) {
+        return match ($this->status) {
+            null => 'None',
             self::STATUS_ACTIVE => 'Active',
             self::STATUS_BLOCKED => 'Blocked',
             default => 'Inactive',
@@ -55,6 +86,10 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function inactiveLoginMessage(): string
     {
+        if ($this->status === null) {
+            return 'Please verify your email address before logging in. Check your inbox for the verification link.';
+        }
+
         return $this->isBlocked()
             ? 'Your account has been blocked. Contact the administrator to unblock it.'
             : 'Your account is inactive. Please contact the administrator.';
@@ -232,6 +267,17 @@ class User extends Authenticatable implements MustVerifyEmail
                 ->orderByDesc('next_purchase_date')
                 ->first();
         });
+    }
+
+    /**
+     * Same plan as activeUserPlan(), as a relation so listings can eager load and filter by it.
+     */
+    public function currentUserPlan(): HasOne
+    {
+        return $this->hasOne(UserPlan::class)->ofMany(
+            ['next_purchase_date' => 'max', 'id' => 'max'],
+            fn ($query) => $query->where('next_purchase_date', '>=', now()->toDateString())
+        );
     }
 
     public function hasActivePlan(): bool

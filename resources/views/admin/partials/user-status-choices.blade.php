@@ -1,5 +1,5 @@
 @php
-    $current = (int) ($status ?? 0);
+    $current = isset($status) ? (int) $status : null;
     $disabled = (bool) ($disabled ?? false);
     $disabledTitle = $disabledTitle ?? 'Status cannot be changed';
     $tone = $current === \App\Models\User::STATUS_ACTIVE
@@ -18,6 +18,9 @@
             title="{{ $disabled ? $disabledTitle : 'Update status' }}"
             @disabled($disabled)
         >
+            @if ($current === null)
+                <option value="" selected disabled>None</option>
+            @endif
             <option value="{{ \App\Models\User::STATUS_ACTIVE }}" @selected($current === \App\Models\User::STATUS_ACTIVE)>Active</option>
             <option value="{{ \App\Models\User::STATUS_INACTIVE }}" @selected($current === \App\Models\User::STATUS_INACTIVE)>Inactive</option>
             <option value="{{ \App\Models\User::STATUS_BLOCKED }}" @selected($current === \App\Models\User::STATUS_BLOCKED)>Blocked</option>

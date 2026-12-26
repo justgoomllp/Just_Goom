@@ -29,6 +29,7 @@ class EnsureAdminModule
             'admin.report-center' => 'report-center',
             'admin.commission' => 'commission',
             'admin.notifications' => 'notifications',
+            'admin.contact-messages' => 'contact-messages',
         ];
 
         foreach ($map as $prefix => $module) {

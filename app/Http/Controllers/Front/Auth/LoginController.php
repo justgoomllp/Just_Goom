@@ -25,7 +25,7 @@ class LoginController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'login' => ['required', 'string', 'max:191'],
+            'login' => ['required', 'string', 'max:254'],
             'password' => ['required', 'string'],
         ], [
             'login.required' => 'Enter your email or agent ID.',

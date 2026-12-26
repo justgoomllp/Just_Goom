@@ -1399,7 +1399,7 @@
             <div class="profile-contact-row">
               <div class="form-group">
                 <label for="profileInquiryEmail">Email Address <span class="req">*</span></label>
-                <input type="email" id="profileInquiryEmail" name="email" class="form-input" maxlength="191" autocomplete="email" inputmode="email" required>
+                <input type="email" id="profileInquiryEmail" name="email" class="form-input" maxlength="254" autocomplete="email" inputmode="email" required>
                 <span class="profile-contact-error" data-error="email"></span>
               </div>
               <div class="form-group">
@@ -1522,7 +1522,6 @@
 
   var personRe = /^[a-zA-Z]+(?:\s[a-zA-Z]+)*$/;
   var titleRe = /^[a-zA-Z0-9]+(?:\s[a-zA-Z0-9]+)*$/;
-  var emailRe = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
   function toast(message, type) {
     if (typeof showToast === 'function') showToast(message, type);
@@ -1596,8 +1595,8 @@
       else if (!personRe.test(values.name)) errors.name = 'Full name may only contain letters and spaces.';
 
       if (!values.email) errors.email = 'Email address is required.';
-      else if (values.email.length > 191) errors.email = 'Email address must not exceed 191 characters.';
-      else if (!emailRe.test(values.email)) errors.email = 'Enter a valid email address.';
+      else if (values.email.length > 254) errors.email = 'Email address must not exceed 254 characters.';
+      else if (window.jgEmailError(values.email)) errors.email = window.jgEmailError(values.email);
 
       if (!values.phone) errors.phone = 'Phone number is required.';
       else if (!/^\d{10}$/.test(values.phone)) errors.phone = 'Phone number must be exactly 10 digits.';

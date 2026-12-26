@@ -27,7 +27,7 @@
           @csrf
           <div class="form-group" data-field="email">
             <label for="forgotEmail">Email Address <span class="req">*</span></label>
-            <input type="email" id="forgotEmail" name="email" class="form-input @error('email') is-invalid @enderror" placeholder="you@example.com" value="{{ old('email') }}" autocomplete="email" maxlength="191" required>
+            <input type="email" id="forgotEmail" name="email" autocomplete="off" data-no-autofill class="form-input @error('email') is-invalid @enderror" placeholder="you@example.com" value="{{ old('email') }}" maxlength="254" required>
             <span class="field-error">@error('email'){{ $message }}@enderror</span>
           </div>
           <button type="submit" class="btn btn-primary btn-block btn-lg">Send reset link</button>

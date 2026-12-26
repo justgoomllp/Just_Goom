@@ -8,7 +8,7 @@
   @hasSection('meta_description')
     <meta name="description" content="@yield('meta_description')">
   @endif
-  <link rel="stylesheet" href="{{ asset('front/assets/css/style.css') }}?v=19">
+  <link rel="stylesheet" href="{{ asset('front/assets/css/style.css') }}?v=21">
   <link rel="stylesheet" href="{{ asset('assets/vendors/font-awesome/css/font-awesome.min.css') }}">
   @stack('styles')
 </head>
@@ -20,6 +20,8 @@
 
   @include($footerPartial ?? 'front.partials.footer')
 
+  <script src="{{ asset('assets/js/no-autofill.js') }}?v=1"></script>
+  <script src="{{ asset('assets/js/email-check.js') }}?v=1"></script>
   @stack('scripts')
   @php
     $jgFlash = array_filter([
@@ -41,6 +43,6 @@
   @endif
   <script src="{{ asset('front/assets/js/celebrate.js') }}?v=3"></script>
   <script>if (typeof JGCelebrateBoot === 'function') JGCelebrateBoot();</script>
-  <script src="{{ asset('front/assets/js/main.js') }}?v=6"></script>
+  <script src="{{ asset('front/assets/js/main.js') }}?v=7"></script>
 </body>
 </html>

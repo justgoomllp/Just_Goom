@@ -17,6 +17,7 @@
                                 <label for="filter_status">Status</label>
                                 <select name="status" id="filter_status" class="form-control">
                                     <option value="">All Status</option>
+                                    <option value="none">None</option>
                                     <option value="1">Active</option>
                                     <option value="0">Inactive</option>
                                     <option value="2">Blocked</option>
@@ -30,7 +31,7 @@
                                     <option value="assigned">Assigned</option>
                                 </select>
                             </div>
-                            <div class="col-md-2">
+                            <div class="col-md-3">
                                 <label for="filter_agent_id">Agent</label>
                                 <select name="agent_id" id="filter_agent_id" class="form-control">
                                     <option value="">All agents</option>
@@ -135,7 +136,81 @@
 @endsection
 
 @push('styles')
+<link rel="stylesheet" href="{{ asset('assets/vendors/select2/select2.min.css') }}">
 <style>
+    /* Agent filter (Select2): reset the theme's padding and match the other filter boxes. */
+    #assignUsersFilters .select2-container .select2-selection--single {
+        height: 38px;
+        padding: 0;
+        border: 1px solid #e9ebec;
+        border-radius: 4px;
+    }
+    #assignUsersFilters .select2-container .select2-selection--single .select2-selection__rendered {
+        position: relative;
+        padding: 0 2rem 0 0.8rem;
+        line-height: 36px;
+        font-size: 13px;
+        color: #212529;
+    }
+    #assignUsersFilters .select2-container .select2-selection--single .select2-selection__rendered:has(.select2-selection__clear) {
+        padding-right: 3.1rem;
+    }
+    #assignUsersFilters .select2-container .select2-selection--single .select2-selection__clear {
+        position: absolute;
+        top: 0;
+        right: 2rem;
+        float: none;
+        font-size: 1rem;
+        color: #6c757d;
+    }
+    #assignUsersFilters .select2-container .select2-selection--single .select2-selection__placeholder {
+        color: #212529;
+    }
+    #assignUsersFilters .select2-container .select2-selection--single .select2-selection__arrow {
+        top: 0;
+        right: 8px;
+        height: 36px;
+    }
+    #assignUsersFilters .select2-container .select2-selection--single .select2-selection__arrow b {
+        width: 6px;
+        height: 6px;
+        margin: -5px 0 0 -3px;
+        border: solid #6c757d;
+        border-width: 0 1px 1px 0;
+        transform: rotate(45deg);
+    }
+    #assignUsersFilters .select2-container--open .select2-selection--single .select2-selection__arrow b {
+        margin-top: -1px;
+        transform: rotate(225deg);
+    }
+    #assignUsersFilters .select2-dropdown {
+        border: 1px solid #e9ebec;
+        font-size: 13px;
+        box-shadow: 0 6px 18px rgba(33, 37, 41, 0.12);
+    }
+    #assignUsersFilters .select2-search--dropdown {
+        padding: 8px;
+    }
+    #assignUsersFilters .select2-search--dropdown .select2-search__field {
+        height: 34px;
+        padding: 0 10px;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        font-size: 13px;
+        outline: 0;
+    }
+    #assignUsersFilters .select2-results__option {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+    #assignUsersFilters .select2-results__message {
+        color: #6c757d;
+    }
+    #assignUsersPageAlert,
+    #assignAgentAlert {
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
     #assignUsersTable td .assign-agent-cell {
         display: flex;
         flex-direction: column;
@@ -146,6 +221,8 @@
     }
     #assignUsersTable td .assign-agent-cell__name {
         display: block;
+        max-width: 160px;
+        overflow-wrap: break-word;
         font-weight: 500;
         color: #2c3e50;
         line-height: 1.4;
@@ -220,6 +297,10 @@
 
 @include('admin.partials.datatable-assets')
 
+@push('vendor-scripts')
+    <script src="{{ asset('assets/vendors/select2/select2.min.js') }}"></script>
+@endpush
+
 @push('scripts')
     <script>
         var assignUsersTable = initAdminDataTable('#assignUsersTable', {
@@ -238,6 +319,50 @@
                 { data: 'action', orderable: false, searchable: false }
             ]
         });
+
+        // Agent filter: searchable dropdown. Agents are listed only after typing a name or unique code.
+        (function ($) {
+            var $agent = $('#filter_agent_id');
+            if (!$.fn.select2) {
+                return;
+            }
+
+            $agent.select2({
+                width: '100%',
+                dropdownParent: $agent.parent(),
+                placeholder: 'Search agent',
+                allowClear: true,
+                minimumInputLength: 1,
+                language: {
+                    inputTooShort: function () { return 'Type to see agents'; },
+                    noResults: function () { return 'No agents found'; }
+                }
+            });
+
+            $agent.on('select2:open', function () {
+                var input = document.querySelector('#assignUsersFilters .select2-search__field');
+                if (input) {
+                    input.setAttribute('aria-label', 'Search agent');
+                    input.placeholder = 'Type name or code';
+                    input.focus();
+                }
+            });
+
+            // Select2 only fires jQuery events; the filter form listens for native ones.
+            // Deferred because on clear (x) the value is emptied only after the event.
+            $agent.on('select2:select select2:unselect', function () {
+                var select = this;
+                window.setTimeout(function () {
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                }, 0);
+            });
+
+            document.getElementById('assignUsersFilters').addEventListener('reset', function () {
+                window.setTimeout(function () {
+                    $agent.trigger('change.select2');
+                }, 0);
+            });
+        })(jQuery);
 
         (function () {
             var modalEl = document.getElementById('assignAgentModal');
@@ -313,8 +438,45 @@
                 return Object.keys(selectedIds).map(function (id) { return parseInt(id, 10); }).filter(function (id) { return id > 0; });
             }
 
+            function rememberCustomer(box) {
+                selectedIds[String(box.value)] = {
+                    email: box.getAttribute('data-email') || '',
+                    assigned: box.getAttribute('data-assigned') === '1'
+                };
+            }
+
+            // Same wording as AssignUserService::alreadyAssignedMessage().
+            function alreadyAssignedMessage() {
+                var emails = Object.keys(selectedIds).filter(function (id) {
+                    return selectedIds[id].assigned;
+                }).map(function (id) {
+                    return selectedIds[id].email;
+                });
+                if (!emails.length) {
+                    return '';
+                }
+
+                var lines = emails.slice(0, 10).map(function (email) {
+                    return 'Agent is already assigned for this "' + email + '" email ID.';
+                });
+                if (emails.length > 10) {
+                    lines.push('And ' + (emails.length - 10) + ' more.');
+                }
+                lines.push('Untick ' + (emails.length === 1 ? 'this customer' : 'these customers') + ' to continue, or use the Reassign Agent button.');
+
+                return lines.join('\n');
+            }
+
+            // An old error no longer applies once the selection changes.
+            function hidePageError() {
+                if (pageAlert.classList.contains('alert-danger')) {
+                    hideAlert(pageAlert);
+                }
+            }
+
             function clearSelection() {
                 selectedIds = {};
+                hidePageError();
                 document.querySelectorAll('#assignUsersTable .js-customer-select').forEach(function (box) {
                     box.checked = false;
                 });
@@ -482,8 +644,9 @@
                     return;
                 }
                 var id = String(event.target.value);
+                hidePageError();
                 if (event.target.checked) {
-                    selectedIds[id] = true;
+                    rememberCustomer(event.target);
                 } else {
                     delete selectedIds[id];
                 }
@@ -504,6 +667,7 @@
             });
 
             selectAll.addEventListener('change', function () {
+                hidePageError();
                 document.querySelectorAll('#assignUsersTable .js-customer-select').forEach(function (box) {
                     if (box.disabled) {
                         box.checked = false;
@@ -513,7 +677,7 @@
                     var id = String(box.value);
                     box.checked = selectAll.checked;
                     if (selectAll.checked) {
-                        selectedIds[id] = true;
+                        rememberCustomer(box);
                     } else {
                         delete selectedIds[id];
                     }
@@ -535,6 +699,12 @@
                 var ids = selectedCustomerIds();
                 if (!ids.length) {
                     showAlert(pageAlert, 'Select at least one customer first.', false);
+                    return;
+                }
+                var assignedError = alreadyAssignedMessage();
+                if (assignedError) {
+                    showAlert(pageAlert, assignedError, false);
+                    pageAlert.scrollIntoView({ block: 'center' });
                     return;
                 }
                 hideAlert(pageAlert);

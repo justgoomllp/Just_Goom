@@ -8,6 +8,9 @@ namespace App\Support;
  */
 class SafeText
 {
+    /** Longest first / last name; longer names break listings. */
+    public const PERSON_NAME_MAX = 30;
+
     /** Letters and spaces only (person names). */
     public const PERSON = '/^[a-zA-Z]+(?:\s[a-zA-Z]+)*$/';
 

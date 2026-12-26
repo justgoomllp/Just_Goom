@@ -36,15 +36,13 @@ class UserService
 
     public function datatable(Request $request): JsonResponse
     {
-        $query = User::query()->with('category')->withCount('userNotifications');
+        $query = User::query()->with(['category', 'currentUserPlan.plan'])->withCount('userNotifications');
 
         if ($request->filled('type')) {
             $query->where('type', $request->string('type'));
         }
 
-        if ($request->input('status') !== null && $request->input('status') !== '') {
-            $query->where('status', (int) $request->input('status'));
-        }
+        $query->filterStatus($request->input('status'));
 
         if ($request->input('email_verified') === '1') {
             $query->whereNotNull('email_verified_at');
@@ -54,6 +52,11 @@ class UserService
 
         if ($request->filled('category_id')) {
             $query->where('category_id', (int) $request->input('category_id'));
+        }
+
+        if ($request->filled('plan_id')) {
+            $planId = (int) $request->input('plan_id');
+            $query->whereHas('currentUserPlan', fn ($plan) => $plan->where('user_plans.plan_id', $planId));
         }
 
         return AdminDataTable::of(
@@ -80,16 +83,26 @@ class UserService
                     'agent' => ['Agent', 'badge-primary'],
                     'user' => ['User', 'badge-secondary'],
                 ];
+                $planName = $user->currentUserPlan?->plan?->name;
+                $planClass = [
+                    'Silver' => 'badge-secondary',
+                    'Gold' => 'badge-warning',
+                    'Platinum' => 'badge-primary',
+                ][$planName] ?? 'badge-info';
+
                 [$typeLabel, $typeClass] = $typeMeta[$user->type] ?? ['User', 'badge-secondary'];
 
                 return [
                     'DT_RowIndex' => $index,
-                    'name' => '<div class="d-flex align-items-center">'.$avatar.$name.'</div>',
+                    'name' => '<div class="d-flex align-items-center">'.$avatar.'<span style="min-width: 0;">'.$name.'</span></div>',
                     'email' => e($user->email),
                     'type' => '<label class="badge '.$typeClass.'">'.$typeLabel.'</label>',
                     'referral_code' => e($user->referral_code ?: '-'),
                     'category' => e($user->category->name ?? '-'),
-                    'status' => AdminDataTable::userStatusChoices(route('admin.users.status', $user), (int) $user->status, [
+                    'subscription' => $planName
+                        ? '<label class="badge '.$planClass.'">'.e($planName).'</label>'
+                        : '-',
+                    'status' => AdminDataTable::userStatusChoices(route('admin.users.status', $user), $user->status, [
                         'disabled' => Auth::id() === $user->id,
                         'disabledTitle' => 'You cannot change your own status',
                     ]),
@@ -112,7 +125,8 @@ class UserService
     public function store(array $data): User
     {
         $data['password'] = Hash::make($data['password']);
-        $data['status'] = $data['status'] ?? 1;
+        // No status chosen: stays NULL until the email is verified (see User::booted).
+        $data['status'] = $data['status'] ?? null;
         $data['profile'] = $this->uploadProfile($data['profile'] ?? null);
         $data['email_verified_at'] = ! empty($data['email_verified']) ? now() : null;
         $data = $this->normalizeSubCategories($data);
@@ -149,10 +163,18 @@ class UserService
             unset($data['password']);
         }
 
-        unset($data['email'], $data['referral_code']);
+        unset($data['referral_code']);
 
-        $data['status'] = $data['status'] ?? 1;
-        $data['email_verified_at'] = ! empty($data['email_verified']) ? ($user->email_verified_at ?? now()) : null;
+        $oldEmail = $user->email;
+        $emailChanged = ! empty($data['email']) && $data['email'] !== $oldEmail;
+        if (! $emailChanged) {
+            unset($data['email']);
+        }
+
+        $data['status'] = $data['status'] ?? $user->status;
+        $data['email_verified_at'] = ! empty($data['email_verified'])
+            ? ($emailChanged ? now() : ($user->email_verified_at ?? now()))
+            : null;
         $data = $this->normalizeSubCategories($data);
 
         if (isset($data['profile']) && $data['profile'] instanceof UploadedFile) {
@@ -164,9 +186,19 @@ class UserService
 
         unset($data['email_verified']);
 
-        $user->update($data);
+        DB::transaction(function () use ($user, $data, $emailChanged, $oldEmail) {
+            $user->update($data);
 
-        if (array_key_exists('status', $data) && (int) $data['status'] !== User::STATUS_ACTIVE) {
+            if ($emailChanged) {
+                // Uploaded files keep their saved paths, so the old upload folder stays as it is.
+                CompanyProfile::where('user_id', $user->id)
+                    ->where('email', $oldEmail)
+                    ->update(['email' => $user->email]);
+                DB::table('password_reset_tokens')->where('email', $oldEmail)->delete();
+            }
+        });
+
+        if ($user->status !== User::STATUS_ACTIVE) {
             $this->forceLogoutUser($user->fresh());
         }
 

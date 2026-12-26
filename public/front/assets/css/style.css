@@ -9384,6 +9384,10 @@ body {
   color: #fff;
   border-color: var(--primary);
 }
+.blogs-pagination .user-pagination span.user-pagination-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .blogs-pagination .user-pagination a:hover {
   border-color: var(--primary);
   color: var(--primary);
@@ -10375,6 +10379,8 @@ body {
 }
 .contact-submit svg { transition: transform 0.2s ease; }
 .contact-submit:hover svg { transform: translateX(4px); }
+.contact-submit[disabled] { opacity: 0.65; cursor: not-allowed; }
+.contact-form-error { margin: 0; color: #dc2626; font-size: 0.9rem; font-weight: 600; }
 .contact-form.is-sent .contact-form-fields { display: none; }
 .contact-form-success {
   display: none;

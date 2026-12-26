@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Front;
 
+use App\Support\EmailAddress;
 use App\Models\CompanyProfileDocument;
 use App\Support\SafeText;
 use Illuminate\Foundation\Http\FormRequest;
@@ -79,7 +80,7 @@ class UpdateProfileRequest extends FormRequest
             'tagline' => ['nullable', 'string', 'max:255', SafeText::titleRule()],
             'business_desc' => ['required', 'string', 'min:20', 'max:5000'],
             'phone' => ['required', 'digits:10'],
-            'email' => ['required', 'email', 'max:191', Rule::unique('users', 'email')->ignore($this->user()->id)],
+            'email' => ['required', 'email', 'max:254', Rule::unique('users', 'email')->ignore($this->user()->id)],
             'address' => ['required', 'string', 'min:5', 'max:500'],
             'country' => ['required', 'string', 'max:100'],
             'state' => ['required', 'string', 'max:100'],
@@ -93,7 +94,7 @@ class UpdateProfileRequest extends FormRequest
             'branches.*.name' => ['required', 'string', 'min:2', 'max:150', SafeText::titleRule()],
             'branches.*.address' => ['required', 'string', 'min:5', 'max:500'],
             'branches.*.phone' => ['required', 'digits:10'],
-            'branches.*.email' => ['required', 'email:filter', 'max:191'],
+            'branches.*.email' => ['required', ...EmailAddress::rules()],
             'logo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:2048'],
             'business_hours' => ['required', 'array'],
             'business_hours.*' => ['required', 'array'],
@@ -178,7 +179,7 @@ class UpdateProfileRequest extends FormRequest
             'phone.digits' => 'Phone number must be exactly 10 digits.',
             'email.required' => 'Email is required.',
             'email.email' => 'Enter a valid email address.',
-            'email.max' => 'Email must not exceed 191 characters.',
+            'email.max' => 'Email must not exceed 254 characters.',
             'email.unique' => 'This email is already registered.',
             'address.required' => 'Address is required.',
             'address.min' => 'Address must be at least 5 characters.',
@@ -205,7 +206,7 @@ class UpdateProfileRequest extends FormRequest
             'branches.*.phone.digits' => 'Branch phone must be exactly 10 digits.',
             'branches.*.email.required' => 'Branch email is required.',
             'branches.*.email.email' => 'Enter a valid branch email address.',
-            'branches.*.email.max' => 'Branch email must not exceed 191 characters.',
+            'branches.*.email.max' => 'Branch email must not exceed 254 characters.',
             'logo.image' => 'Logo must be JPG, PNG, WebP, or GIF.',
             'logo.mimes' => 'Logo must be JPG, PNG, WebP, or GIF.',
             'logo.max' => 'Logo must not be larger than 2 MB.',

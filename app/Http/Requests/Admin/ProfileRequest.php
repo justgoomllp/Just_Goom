@@ -25,8 +25,8 @@ class ProfileRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'fname' => ['required', 'string', 'min:2', 'max:100', SafeText::personRule()],
-            'lname' => ['required', 'string', 'min:2', 'max:100', SafeText::personRule()],
+            'fname' => ['required', 'string', 'min:2', 'max:'.SafeText::PERSON_NAME_MAX, SafeText::personRule()],
+            'lname' => ['required', 'string', 'min:2', 'max:'.SafeText::PERSON_NAME_MAX, SafeText::personRule()],
             'phone' => ['required', 'digits:10'],
             'password' => PasswordRules::optional(),
             'profile' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
@@ -38,9 +38,11 @@ class ProfileRequest extends FormRequest
         return [
             'fname.required' => 'First name is required.',
             'fname.min' => 'First name must be at least 2 characters.',
+            'fname.max' => 'First name must not exceed '.SafeText::PERSON_NAME_MAX.' characters.',
             'fname.regex' => SafeText::personMessage('First name'),
             'lname.required' => 'Last name is required.',
             'lname.min' => 'Last name must be at least 2 characters.',
+            'lname.max' => 'Last name must not exceed '.SafeText::PERSON_NAME_MAX.' characters.',
             'lname.regex' => SafeText::personMessage('Last name'),
             'phone.required' => 'Phone number is required.',
             'phone.digits' => 'Phone number must be exactly 10 digits.',

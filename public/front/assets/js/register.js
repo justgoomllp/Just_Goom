@@ -44,18 +44,18 @@
       message: 'Mobile number must be exactly 10 digits.'
     },
     email: {
-      test: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); },
+      test: function (v) { return !window.jgEmailError(v); },
       message: 'Enter a valid email address.'
     },
     password: {
       test: function (v) {
-        return v.length >= 8
+        return v.length >= 8 && v.length <= 32
           && /[a-z]/.test(v)
           && /[A-Z]/.test(v)
           && /\d/.test(v)
           && /[^A-Za-z0-9]/.test(v);
       },
-      message: 'Min 8 characters with uppercase, lowercase, number, and special character.'
+      message: '8 to 32 characters with uppercase, lowercase, number, and special character.'
     },
     password_confirmation: {
       test: function () { return true; },

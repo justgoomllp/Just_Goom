@@ -198,6 +198,7 @@
                                 <label for="dashboard_status">Status</label>
                                 <select name="status" id="dashboard_status" class="form-control">
                                     <option value="">All Status</option>
+                                    <option value="none" @selected((string) ($filterStatus ?? request('status')) === 'none')>None</option>
                                     <option value="1" @selected((string) ($filterStatus ?? request('status')) === '1')>Active</option>
                                     <option value="0" @selected((string) ($filterStatus ?? request('status')) === '0')>Inactive</option>
                                     <option value="2" @selected((string) ($filterStatus ?? request('status')) === '2')>Blocked</option>
@@ -244,7 +245,7 @@
                                         <td>
                                             @include('admin.partials.user-status-choices', [
                                                 'action' => route('admin.users.status', $user),
-                                                'status' => (int) $user->status,
+                                                'status' => $user->status,
                                                 'disabled' => auth()->id() === $user->id,
                                                 'disabledTitle' => 'You cannot change your own status',
                                             ])

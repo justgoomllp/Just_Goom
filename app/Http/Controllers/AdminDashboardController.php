@@ -28,9 +28,7 @@ class AdminDashboardController extends Controller
             $recentUsersQuery->where('type', $type);
         }
 
-        if ($status !== null && $status !== '') {
-            $recentUsersQuery->where('status', (int) $status);
-        }
+        $recentUsersQuery->filterStatus($status);
 
         $stats = [
             'categories' => Category::count(),

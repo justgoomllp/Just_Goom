@@ -20,18 +20,18 @@
       @method('PUT')
       <div class="user-form-group" data-field="current_password">
         <label>Current Password *</label>
-        <input type="password" name="current_password" class="user-form-control @error('current_password') is-invalid @enderror" placeholder="Enter current password" autocomplete="current-password">
+        <input type="password" name="current_password" autocomplete="new-password" data-no-autofill class="user-form-control @error('current_password') is-invalid @enderror" placeholder="Enter current password">
         <small class="user-field-error">@error('current_password'){{ $message }}@enderror</small>
       </div>
       <div class="user-form-group" data-field="password">
         <label>New Password *</label>
-        <input type="password" name="password" class="user-form-control @error('password') is-invalid @enderror" placeholder="Enter new password" autocomplete="new-password" minlength="8">
+        <input type="password" name="password" autocomplete="new-password" data-no-autofill maxlength="{{ \App\Support\PasswordRules::MAX_LENGTH }}" class="user-form-control @error('password') is-invalid @enderror" placeholder="Enter new password" minlength="8">
         <small class="text-muted">{{ \App\Support\PasswordRules::hint() }}</small>
         <small class="user-field-error">@error('password'){{ $message }}@enderror</small>
       </div>
       <div class="user-form-group" data-field="password_confirmation">
         <label>Confirm New Password *</label>
-        <input type="password" name="password_confirmation" class="user-form-control @error('password_confirmation') is-invalid @enderror" placeholder="Confirm new password" autocomplete="new-password">
+        <input type="password" name="password_confirmation" autocomplete="new-password" data-no-autofill maxlength="{{ \App\Support\PasswordRules::MAX_LENGTH }}" class="user-form-control @error('password_confirmation') is-invalid @enderror" placeholder="Confirm new password">
         <small class="user-field-error">@error('password_confirmation'){{ $message }}@enderror</small>
       </div>
       <button type="submit" class="user-btn user-btn-primary">Update Password</button>

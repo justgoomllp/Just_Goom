@@ -23,6 +23,35 @@
     background: var(--user-surface);
     color: inherit;
   }
+  .agent-share-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .agent-share-options[hidden], .agent-share-option[hidden] { display: none; }
+  .agent-share-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 12px;
+    border: 1px solid var(--user-border);
+    border-radius: 8px;
+    background: var(--user-surface);
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .agent-share-option:hover { border-color: currentColor; }
+  .agent-share-option .fa { font-size: 17px; }
+  @media (max-width: 480px) {
+    .agent-dash-copy { flex-wrap: wrap; }
+    .agent-dash-copy input { flex-basis: 100%; }
+    .agent-dash-copy .user-btn { flex: 1; justify-content: center; }
+  }
   .agent-referral-code {
     font-size: 22px;
     letter-spacing: 0.12em;
@@ -105,12 +134,33 @@
       <div class="user-panel-head">Referral link</div>
       <div class="user-panel-body">
         @if ($referral_code !== '')
+          @php
+            $shareText = 'Register your business on Just Goom with my referral code '.$referral_code.':';
+            $shareUrl = rawurlencode($referral_link);
+            $shareMessage = rawurlencode($shareText.' '.$referral_link);
+            $shareOptions = [
+                ['WhatsApp', 'fa-whatsapp', '#25d366', 'https://wa.me/?text='.$shareMessage],
+                ['Facebook', 'fa-facebook-square', '#1877f2', 'https://www.facebook.com/sharer/sharer.php?u='.$shareUrl],
+                ['Instagram', 'fa-instagram', '#e1306c', 'https://www.instagram.com/direct/inbox/'],
+                ['Telegram', 'fa-telegram', '#229ed9', 'https://t.me/share/url?url='.$shareUrl.'&text='.rawurlencode($shareText)],
+                ['LinkedIn', 'fa-linkedin-square', '#0a66c2', 'https://www.linkedin.com/sharing/share-offsite/?url='.$shareUrl],
+                ['Email', 'fa-envelope', '#64748b', 'mailto:?subject='.rawurlencode('Join Just Goom').'&body='.$shareMessage],
+            ];
+          @endphp
           <p class="agent-referral-code">{{ $referral_code }}</p>
           <p class="user-text-muted" style="margin:0 0 12px;">Share this code or link. New customers who register with it are linked to you.</p>
           <div class="agent-dash-copy">
             <input type="text" id="agentReferralLink" value="{{ $referral_link }}" readonly>
             <button type="button" class="user-btn user-btn-primary js-copy-referral">Copy</button>
+            <button type="button" class="user-btn user-btn-primary js-share-referral" aria-expanded="false" aria-controls="agentShareOptions"><i class="fa fa-share-alt" aria-hidden="true"></i>&nbsp;Share</button>
           </div>
+          <div class="agent-share-options" id="agentShareOptions" hidden>
+            @foreach ($shareOptions as [$shareName, $shareIcon, $shareColor, $shareHref])
+              <a href="{{ $shareHref }}" target="_blank" rel="noopener" class="agent-share-option{{ $shareName === 'Instagram' ? ' js-share-instagram' : '' }}"><i class="fa {{ $shareIcon }}" style="color:{{ $shareColor }}" aria-hidden="true"></i>{{ $shareName }}</a>
+            @endforeach
+            <button type="button" class="agent-share-option js-share-more" data-text="{{ $shareText }}" hidden><i class="fa fa-ellipsis-h" aria-hidden="true"></i>More apps</button>
+          </div>
+          <p class="user-text-muted" id="agentShareNote" role="status" style="margin:10px 0 0;" hidden></p>
         @else
           <div class="user-list-item">
             <div>
@@ -197,27 +247,61 @@
 @push('scripts')
 <script>
   (function () {
-    var btn = document.querySelector('.js-copy-referral');
+    var copyBtn = document.querySelector('.js-copy-referral');
+    var shareBtn = document.querySelector('.js-share-referral');
     var input = document.getElementById('agentReferralLink');
-    if (btn && input) {
-      btn.addEventListener('click', function () {
-        var text = input.value;
-        var done = function () {
-          btn.textContent = 'Copied';
-          window.setTimeout(function () { btn.textContent = 'Copy'; }, 1600);
-        };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(done).catch(function () {
-            input.select();
-            document.execCommand('copy');
-            done();
-          });
-          return;
-        }
-        input.select();
-        document.execCommand('copy');
-        done();
+    var panel = document.getElementById('agentShareOptions');
+    var note = document.getElementById('agentShareNote');
+
+    // Copies straight away, so it also works when the click opens another tab.
+    function copyLink(onResult) {
+      input.focus();
+      input.select();
+      input.setSelectionRange(0, input.value.length);
+      if (document.execCommand('copy')) {
+        onResult(true);
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(input.value).then(function () { onResult(true); }, function () { onResult(false); });
+        return;
+      }
+      onResult(false);
+    }
+
+    if (copyBtn && input) {
+      copyBtn.addEventListener('click', function () {
+        copyLink(function (ok) {
+          copyBtn.textContent = ok ? 'Copied' : 'Press Ctrl+C';
+          window.setTimeout(function () { copyBtn.textContent = 'Copy'; }, 1600);
+        });
       });
+    }
+
+    if (shareBtn && panel) {
+      shareBtn.addEventListener('click', function () {
+        panel.hidden = !panel.hidden;
+        shareBtn.setAttribute('aria-expanded', String(!panel.hidden));
+      });
+
+      // Instagram has no web link that accepts a message, so the link is copied for pasting.
+      panel.querySelector('.js-share-instagram').addEventListener('click', function () {
+        copyLink(function (ok) {
+          note.textContent = ok
+            ? 'Link copied. Paste it in your Instagram message, story or bio.'
+            : 'Copy the link above and paste it in Instagram.';
+          note.hidden = false;
+        });
+      });
+
+      // The phone's own share menu lists every installed app.
+      var moreBtn = panel.querySelector('.js-share-more');
+      if (navigator.share) {
+        moreBtn.hidden = false;
+        moreBtn.addEventListener('click', function () {
+          navigator.share({ title: 'Just Goom', text: moreBtn.getAttribute('data-text'), url: input.value }).catch(function () {});
+        });
+      }
     }
 
     document.addEventListener('click', function (event) {

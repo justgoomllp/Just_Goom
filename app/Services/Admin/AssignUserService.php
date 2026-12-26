@@ -44,9 +44,7 @@ class AssignUserService
                 'offers as offers_count',
             ]);
 
-        if ($request->input('status') !== null && $request->input('status') !== '') {
-            $query->where('status', (int) $request->input('status'));
-        }
+        $query->filterStatus($request->input('status'));
 
         if ($request->filled('category_id')) {
             $query->where('category_id', (int) $request->input('category_id'));
@@ -93,7 +91,7 @@ class AssignUserService
 
                 $select = $locked
                     ? '<input type="checkbox" class="js-customer-select" value="'.$customer->id.'" disabled title="Profile is '.$percent.'% filled — assignment locked">'
-                    : '<input type="checkbox" class="js-customer-select" value="'.$customer->id.'" aria-label="Select '.$name.'">';
+                    : '<input type="checkbox" class="js-customer-select" value="'.$customer->id.'" data-email="'.e($customer->email).'" data-assigned="'.($agent ? 1 : 0).'" aria-label="Select '.$name.'">';
 
                 $assignUrl = e(route('admin.assign-users.assign', $customer));
                 if ($locked) {
@@ -118,7 +116,8 @@ class AssignUserService
                     'category' => e($customer->category->name ?? '-'),
                     'profile' => $profileHtml,
                     'assigned_agent' => $assignedAgent,
-                    'status' => match ((int) $customer->status) {
+                    'status' => match ($customer->status) {
+                        null => '<label class="badge badge-secondary">None</label>',
                         User::STATUS_ACTIVE => '<label class="badge badge-success">Active</label>',
                         User::STATUS_BLOCKED => '<label class="badge badge-danger">Blocked</label>',
                         default => '<label class="badge badge-secondary">Inactive</label>',
@@ -187,6 +186,9 @@ class AssignUserService
     }
 
     /**
+     * Assigns several unassigned customers at once. If any of them already has an
+     * agent nothing is changed; those are reassigned one by one.
+     *
      * @param  list<int>  $customerIds
      * @return array{assigned: int, skipped: int}
      */
@@ -205,7 +207,14 @@ class AssignUserService
             $customers = User::query()
                 ->whereIn('id', $ids)
                 ->where('type', 'user')
+                ->with('referredBy')
+                ->lockForUpdate()
                 ->get();
+
+            $alreadyAssigned = $customers->filter(fn (User $customer) => $customer->referredBy !== null);
+            if ($alreadyAssigned->isNotEmpty()) {
+                throw new InvalidArgumentException($this->alreadyAssignedMessage($alreadyAssigned->pluck('email')->all()));
+            }
 
             $assigned = 0;
             $skipped = 0;
@@ -222,6 +231,27 @@ class AssignUserService
 
             return ['assigned' => $assigned, 'skipped' => $skipped];
         });
+    }
+
+    /**
+     * Same wording as alreadyAssignedMessage() in admin/assign_users/index.blade.php.
+     *
+     * @param  list<string>  $emails
+     */
+    private function alreadyAssignedMessage(array $emails): string
+    {
+        $lines = array_map(
+            fn (string $email) => 'Agent is already assigned for this "'.$email.'" email ID.',
+            array_slice($emails, 0, 10)
+        );
+
+        if (count($emails) > 10) {
+            $lines[] = 'And '.(count($emails) - 10).' more.';
+        }
+
+        $lines[] = 'Untick '.(count($emails) === 1 ? 'this customer' : 'these customers').' to continue, or use the Reassign Agent button.';
+
+        return implode("\n", $lines);
     }
 
     private function persistAssignment(User $customer, User $agent): void

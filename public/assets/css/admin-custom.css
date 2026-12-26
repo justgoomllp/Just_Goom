@@ -586,6 +586,12 @@ body.sidebar-icon-only.admin-app .page-body-wrapper {
   padding-top: 0.85rem;
 }
 
+/* A long name or email without spaces wraps inside its cell instead of stretching the table */
+.admin-app table.admin-datatable tbody td:not(:last-child) {
+  max-width: 220px;
+  overflow-wrap: break-word;
+}
+
 .admin-app .dataTables_wrapper .dataTables_paginate {
   padding-top: 0.5rem;
 }
@@ -1149,6 +1155,19 @@ body.sidebar-icon-only.admin-app .page-body-wrapper {
 .admin-app .pagination .page-item.active .page-link {
   background: var(--admin-primary);
   border-color: var(--admin-primary);
+}
+
+/* Prev on the first page / Next on the last page */
+.admin-app .pagination .page-item.disabled {
+  cursor: not-allowed;
+}
+
+.admin-app .pagination .page-item.disabled .page-link {
+  color: #adb5bd;
+  background: #f1f3f5;
+  border-color: var(--admin-border);
+  box-shadow: none;
+  pointer-events: none;
 }
 
 /* -------------------------------------------------------------------------- */

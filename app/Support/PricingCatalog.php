@@ -31,7 +31,7 @@ class PricingCatalog
                 'includes_label' => 'Includes:',
                 'cta' => 'Choose Silver',
                 'cta_class' => 'btn-outline-primary',
-                'user_cta_class' => 'user-btn-default',
+                'user_cta_class' => 'user-btn-primary',
                 'features' => [
                     '1 Business Listing',
                     'Business Name',

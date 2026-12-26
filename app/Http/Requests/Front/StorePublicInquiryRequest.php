@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Front;
 
+use App\Support\EmailAddress;
 use App\Support\SafeText;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -29,7 +30,7 @@ class StorePublicInquiryRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'min:2', 'max:100', SafeText::personRule()],
-            'email' => ['required', 'email:rfc,filter', 'max:191'],
+            'email' => ['required', ...EmailAddress::rules()],
             'phone' => ['required', 'digits:10'],
             'subject' => ['required', 'string', 'min:3', 'max:150', SafeText::titleRule()],
             'message' => ['required', 'string', 'min:10', 'max:2000'],
@@ -47,7 +48,7 @@ class StorePublicInquiryRequest extends FormRequest
             'name.regex' => SafeText::personMessage('Full name'),
             'email.required' => 'Email address is required.',
             'email.email' => 'Enter a valid email address.',
-            'email.max' => 'Email address must not exceed 191 characters.',
+            'email.max' => 'Email address must not exceed 254 characters.',
             'phone.required' => 'Phone number is required.',
             'phone.digits' => 'Phone number must be exactly 10 digits.',
             'subject.required' => 'Subject is required.',

@@ -46,7 +46,7 @@
         </li>
         @endif
 
-        @if (!empty($adminModules['users']) || !empty($adminModules['assign-users']) || !empty($adminModules['report-center']) || !empty($adminModules['commission']) || !empty($adminModules['notifications']) || !empty($adminModules['settings']))
+        @if (!empty($adminModules['users']) || !empty($adminModules['assign-users']) || !empty($adminModules['report-center']) || !empty($adminModules['commission']) || !empty($adminModules['notifications']) || !empty($adminModules['contact-messages']) || !empty($adminModules['settings']))
         <li class="nav-item sidebar-category">
             <p>Components</p>
         </li>
@@ -103,6 +103,14 @@
             <a class="nav-link {{ request()->routeIs('admin.notifications.*') ? 'active' : '' }}" href="{{ route('admin.notifications.index') }}">
                 <i class="mdi mdi-bell-outline menu-icon"></i>
                 <span class="menu-title">Notifications</span>
+            </a>
+        </li>
+        @endif
+        @if (!empty($adminModules['contact-messages']))
+        <li class="nav-item {{ request()->routeIs('admin.contact-messages.*') ? 'active' : '' }}">
+            <a class="nav-link {{ request()->routeIs('admin.contact-messages.*') ? 'active' : '' }}" href="{{ route('admin.contact-messages.index') }}">
+                <i class="mdi mdi-email-outline menu-icon"></i>
+                <span class="menu-title">Contact Messages</span>
             </a>
         </li>
         @endif

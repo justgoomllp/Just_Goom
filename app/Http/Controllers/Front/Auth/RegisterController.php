@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Front\RegisterRequest;
 use App\Models\Category;
 use App\Models\CompanyProfile;
+use App\Models\User;
 use App\Services\Front\RegisterService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
@@ -36,7 +37,15 @@ class RegisterController extends Controller
             $prefillReferral = '';
         }
 
-        return view('front.auth.register', compact('categories', 'registerOld', 'prefillReferral'));
+        // A code from an agent's link cannot be edited. A wrong code stays editable,
+        // otherwise the visitor could never submit the form.
+        $referralLocked = $prefillReferral !== '' && User::query()
+            ->where('type', 'agent')
+            ->where('status', User::STATUS_ACTIVE)
+            ->whereRaw('UPPER(referral_code) = ?', [$prefillReferral])
+            ->exists();
+
+        return view('front.auth.register', compact('categories', 'registerOld', 'prefillReferral', 'referralLocked'));
     }
 
     public function subCategories(Category $category): JsonResponse

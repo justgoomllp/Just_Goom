@@ -19,10 +19,6 @@ class CommissionService
     {
         $query = User::query()->where('type', 'agent');
 
-        if ($request->input('status') !== null && $request->input('status') !== '') {
-            $query->where('status', (int) $request->input('status'));
-        }
-
         return AdminDataTable::of(
             $request,
             $query,

@@ -9,6 +9,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CommissionController;
 use App\Http\Controllers\CommissionPayoutController;
 use App\Http\Controllers\CompanyProfileDocumentController;
+use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\Front\AgentPortalController;
 use App\Http\Controllers\Front\ArticleController;
 use App\Http\Controllers\Front\AuditLogController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Front\Auth\ResetPasswordController;
 use App\Http\Controllers\Front\Auth\VerifyEmailController;
 use App\Http\Controllers\Front\BusinessActivityController;
 use App\Http\Controllers\Front\CategoryController as FrontCategoryController;
+use App\Http\Controllers\Front\ContactController;
 use App\Http\Controllers\Front\DashboardController;
 use App\Http\Controllers\Front\DocumentController;
 use App\Http\Controllers\Front\InquiryController;
@@ -110,6 +112,7 @@ Route::get('/calculators', fn () => app(PageController::class)->publicPage('calc
 Route::get('/categories', [FrontCategoryController::class, 'index'])->name('front.categories');
 Route::get('/category-details', fn () => app(PageController::class)->publicPage('category-details'))->name('front.category-details');
 Route::get('/contact', fn () => app(PageController::class)->publicPage('contact'))->name('front.contact');
+Route::post('/contact', [ContactController::class, 'send'])->name('front.contact.send')->middleware('throttle:5,1');
 Route::get('/offers', [PageController::class, 'offers'])->name('front.offers');
 Route::get('/pricing', fn () => app(PageController::class)->publicPage('pricing'))->name('front.pricing');
 Route::get('/all-profiles', [PublicProfileController::class, 'index'])->name('front.all-profiles');
@@ -314,6 +317,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'admin.modu
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/users', [NotificationController::class, 'searchUsers'])->name('notifications.users.search');
     Route::post('/notifications', [NotificationController::class, 'send'])->name('notifications.send');
+
+    Route::get('/contact-messages', [ContactMessageController::class, 'index'])->name('contact-messages.index');
+    Route::get('/contact-messages/datatable', [ContactMessageController::class, 'datatable'])->name('contact-messages.datatable');
 
     Route::get('/profile', [AdminProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [AdminProfileController::class, 'update'])->name('profile.update');

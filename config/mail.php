@@ -125,6 +125,9 @@ return [
 
     'inquiry_cc' => env('MAIL_INQUIRY_CC_ADDRESS', env('MAIL_FROM_ADDRESS')),
 
+    // Mailbox that receives messages from the public Contact page.
+    'contact_to' => env('MAIL_CONTACT_ADDRESS', env('MAIL_FROM_ADDRESS', 'info@justgoom.com')),
+
     /*
     |--------------------------------------------------------------------------
     | Markdown Mail Settings

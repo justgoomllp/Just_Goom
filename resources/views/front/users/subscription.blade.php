@@ -53,7 +53,7 @@
               'tagline' => '',
               'includes_label' => 'Includes:',
               'features' => ['Plan features available after activation'],
-              'user_cta_class' => 'user-btn-default',
+              'user_cta_class' => 'user-btn-primary',
             ]);
             $isCurrent = (int) $plan->id === (int) ($currentPlan?->id);
             $isPopular = !empty($meta['popular']) && ! $isCurrent;
@@ -86,7 +86,7 @@
             @else
               <form method="POST" action="{{ route('front.users.subscription.order', $plan) }}" class="js-razorpay-checkout">
                 @csrf
-                <button type="submit" class="user-btn {{ $meta['user_cta_class'] ?? 'user-btn-default' }}" style="width:100%">
+                <button type="submit" class="user-btn {{ $meta['user_cta_class'] ?? 'user-btn-primary' }}" style="width:100%">
                   {{ $currentPlan ? 'Upgrade to '.$plan->name : 'Choose '.$plan->name }}
                 </button>
               </form>
@@ -260,5 +260,5 @@
 
 @push('scripts')
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-  <script src="{{ asset('front/assets/js/subscription-checkout.js') }}?v=2"></script>
+  <script src="{{ asset('front/assets/js/subscription-checkout.js') }}?v=3"></script>
 @endpush

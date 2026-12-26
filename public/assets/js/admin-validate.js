@@ -184,6 +184,13 @@
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
                 return field.getAttribute('data-type-message') || 'Enter a valid email address.';
             }
+            // Login and unchanged saved addresses only need the basic format.
+            if (field.hasAttribute('data-email-strict') && value !== field.defaultValue) {
+                var emailError = window.jgEmailError ? window.jgEmailError(value) : '';
+                if (emailError) {
+                    return emailError;
+                }
+            }
         }
 
         var digits = field.getAttribute('data-digits');

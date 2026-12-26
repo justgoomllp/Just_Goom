@@ -39,13 +39,14 @@
                                 <label for="filter_status">Status</label>
                                 <select name="status" id="filter_status" class="form-control">
                                     <option value="">All Status</option>
+                                    <option value="none" @selected(request('status') === 'none')>None</option>
                                     <option value="1" @selected(request('status') === '1')>Active</option>
                                     <option value="0" @selected(request('status') === '0')>Inactive</option>
                                     <option value="2" @selected(request('status') === '2')>Blocked</option>
                                 </select>
                             </div>
                             <div class="col-md-2">
-                                <label for="filter_email_verified">Email</label>
+                                <label for="filter_email_verified">Email Status</label>
                                 <select name="email_verified" id="filter_email_verified" class="form-control">
                                     <option value="">All</option>
                                     <option value="1" @selected(request('email_verified') === '1')>Verified</option>
@@ -58,6 +59,15 @@
                                     <option value="">All categories</option>
                                     @foreach ($categories as $category)
                                         <option value="{{ $category->id }}" @selected((string) request('category_id') === (string) $category->id)>{{ $category->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label for="filter_plan_id">Subscription</label>
+                                <select name="plan_id" id="filter_plan_id" class="form-control">
+                                    <option value="">All plans</option>
+                                    @foreach ($plans as $plan)
+                                        <option value="{{ $plan->id }}" @selected((string) request('plan_id') === (string) $plan->id)>{{ $plan->name }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -75,8 +85,9 @@
                                     <th>Role</th>
                                     <th>Referral Code</th>
                                     <th>Category</th>
+                                    <th>Subscription</th>
                                     <th>Status</th>
-                                    <th>Email Verified</th>
+                                    <th>Email Status</th>
                                     <th>Notifications</th>
                                     <th>Action</th>
                                 </tr>
@@ -103,6 +114,7 @@
                 { data: 'type' },
                 { data: 'referral_code' },
                 { data: 'category', orderable: false },
+                { data: 'subscription', orderable: false, searchable: false },
                 { data: 'status', orderable: false, searchable: false, width: '110px' },
                 { data: 'email_verified', orderable: false, searchable: false },
                 { data: 'notifications', orderable: false, searchable: false },

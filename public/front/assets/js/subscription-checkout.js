@@ -58,12 +58,8 @@ function initRazorpayCheckout() {
         setLoading(btn, false);
         return;
       }
-      toast(data.message || 'Payment successful.', 'success');
-      if (typeof window.JGCelebrate === 'function') {
-        window.JGCelebrate('payment', 'Payment successful', 'Your plan is now active');
-        setTimeout(function () { window.location.href = data.redirect; }, 1600);
-        return;
-      }
+      // The next page shows the success message and celebration (session flash).
+      // Showing them here too made the customer see them twice.
       window.location.href = data.redirect;
     } catch (err) {
       toast('Payment verification failed. If money was deducted, contact support with your payment ID.', 'error');

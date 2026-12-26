@@ -15,20 +15,6 @@
                         <div class="alert alert-success">{{ session('success') }}</div>
                     @endif
 
-                    <form class="admin-listing-filters" id="commissionFilters">
-                        <div class="row align-items-end">
-                            <div class="col-md-3">
-                                <label for="filter_status">Status</label>
-                                <select name="status" id="filter_status" class="form-control">
-                                    <option value="">All Status</option>
-                                    <option value="1" @selected(request('status') === '1')>Active</option>
-                                    <option value="0" @selected(request('status') === '0')>Inactive</option>
-                                </select>
-                            </div>
-                            @include('admin.partials.listing-filter-actions')
-                        </div>
-                    </form>
-
                     <div class="table-responsive">
                         <table id="commissionTable" class="table admin-datatable" style="width:100%">
                             <thead>
@@ -185,7 +171,6 @@
     <script>
         initAdminDataTable('#commissionTable', {
             url: @json(route('admin.commission.datatable')),
-            filters: '#commissionFilters',
             columns: [
                 { data: 'DT_RowIndex', orderable: false, searchable: false, width: '50px' },
                 { data: 'name' },

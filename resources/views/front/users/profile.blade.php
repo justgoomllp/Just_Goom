@@ -193,7 +193,7 @@
 
             <div class="user-form-group" data-field="email">
               <label>Email *</label>
-              <input type="email" class="user-form-control" value="{{ $user->email }}" maxlength="191" readonly disabled>
+              <input type="email" class="user-form-control" value="{{ $user->email }}" maxlength="254" readonly disabled>
               <input type="hidden" name="email" value="{{ $user->email }}">
               <small class="user-field-error">@error('email'){{ $message }}@enderror</small>
             </div>
@@ -290,7 +290,7 @@
                       </div>
                       <div>
                         <label for="branchEmail{{ $branchIndex }}">Email</label>
-                        <input type="email" id="branchEmail{{ $branchIndex }}" name="branches[{{ $branchIndex }}][email]" class="user-form-control @error('branches.'.$branchIndex.'.email') is-invalid @enderror" value="{{ $branchRow['email'] ?? '' }}" maxlength="191" placeholder="Enter email">
+                        <input type="email" id="branchEmail{{ $branchIndex }}" name="branches[{{ $branchIndex }}][email]" class="user-form-control @error('branches.'.$branchIndex.'.email') is-invalid @enderror" value="{{ $branchRow['email'] ?? '' }}" maxlength="254" placeholder="Enter email">
                         <small class="user-field-error">@error('branches.'.$branchIndex.'.email'){{ $message }}@enderror</small>
                       </div>
                       <div class="profile-branch-remove-wrap">
@@ -460,7 +460,7 @@
   window.PROFILE_DOCUMENT_ERRORS = @json($documentClientConfig['errors']);
   window.PROFILE_LOCATION = @json($profileLocation);
 </script>
-<script src="{{ asset('front/assets/js/profile.js') }}"></script>
+<script src="{{ asset('front/assets/js/profile.js') }}?v=2"></script>
 <script>
 (function () {
   var list = document.getElementById('profileBranches');
@@ -469,7 +469,6 @@
   if (!list || !addBtn) return;
 
   var titleRe = /^[a-zA-Z0-9]+(?:\s[a-zA-Z0-9]+)*$/;
-  var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   function nextIndex() {
     return list.querySelectorAll('[data-branch-row]').length;
@@ -530,7 +529,7 @@
     else if (!/^\d{10}$/.test(fields.values.phone)) errors.phone = 'Branch phone must be exactly 10 digits.';
 
     if (!fields.values.email) errors.email = 'Branch email is required.';
-    else if (!emailRe.test(fields.values.email)) errors.email = 'Enter a valid branch email address.';
+    else if (window.jgEmailError(fields.values.email)) errors.email = window.jgEmailError(fields.values.email);
 
     if (!fields.values.address) errors.address = 'Branch address is required.';
     else if (fields.values.address.length < 5) errors.address = 'Branch address must be at least 5 characters.';
@@ -570,7 +569,7 @@
     return '<div class="profile-branch-grid">' +
       '<div><label>Branch Name</label><input type="text" name="branches[' + index + '][name]" class="user-form-control" maxlength="150" pattern="[a-zA-Z0-9]+(?: [a-zA-Z0-9]+)*" placeholder="e.g. Surat Branch"><small class="user-field-error"></small></div>' +
       '<div><label>Phone</label><input type="tel" name="branches[' + index + '][phone]" class="user-form-control" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" placeholder="Enter 10-digit phone"><small class="user-field-error"></small></div>' +
-      '<div><label>Email</label><input type="email" name="branches[' + index + '][email]" class="user-form-control" maxlength="191" placeholder="Enter email"><small class="user-field-error"></small></div>' +
+      '<div><label>Email</label><input type="email" name="branches[' + index + '][email]" class="user-form-control" maxlength="254" placeholder="Enter email"><small class="user-field-error"></small></div>' +
       '<div class="profile-branch-remove-wrap"><button type="button" class="user-btn user-btn-default profile-branch-remove" data-branch-remove>Remove</button></div>' +
       '<div class="profile-branch-span-all"><label>Address</label><input type="text" name="branches[' + index + '][address]" class="user-form-control" maxlength="500" minlength="5" placeholder="Enter branch address"><small class="user-field-error"></small></div>' +
     '</div>';

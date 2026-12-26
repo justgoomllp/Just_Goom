@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Front;
 
+use App\Support\EmailAddress;
 use App\Models\CompanyProfile;
 use App\Support\PasswordRules;
 use App\Support\SafeText;
@@ -63,10 +64,10 @@ class RegisterRequest extends FormRequest
                         ->where('status', 1);
                 }),
             ],
-            'fname' => ['required', 'string', 'min:2', 'max:100', SafeText::personRule()],
-            'lname' => ['required', 'string', 'min:2', 'max:100', SafeText::personRule()],
+            'fname' => ['required', 'string', 'min:2', 'max:'.SafeText::PERSON_NAME_MAX, SafeText::personRule()],
+            'lname' => ['required', 'string', 'min:2', 'max:'.SafeText::PERSON_NAME_MAX, SafeText::personRule()],
             'mobile' => ['required', 'digits:10'],
-            'email' => ['required', 'email', 'max:191', 'unique:users,email'],
+            'email' => ['required', ...EmailAddress::rules(), 'unique:users,email'],
             'password' => PasswordRules::required(),
             'referral_code' => ['nullable', 'string', 'size:8', 'regex:/^[A-Za-z0-9]{8}$/'],
             'terms' => ['accepted'],
@@ -89,9 +90,11 @@ class RegisterRequest extends FormRequest
             'sub_category_id.*.exists' => 'Selected sub category does not belong to the chosen category.',
             'fname.required' => 'First name is required.',
             'fname.min' => 'First name must be at least 2 characters.',
+            'fname.max' => 'First name must not exceed '.SafeText::PERSON_NAME_MAX.' characters.',
             'fname.regex' => SafeText::personMessage('First name'),
             'lname.required' => 'Last name is required.',
             'lname.min' => 'Last name must be at least 2 characters.',
+            'lname.max' => 'Last name must not exceed '.SafeText::PERSON_NAME_MAX.' characters.',
             'lname.regex' => SafeText::personMessage('Last name'),
             'mobile.required' => 'Mobile number is required.',
             'mobile.digits' => 'Mobile number must be exactly 10 digits.',

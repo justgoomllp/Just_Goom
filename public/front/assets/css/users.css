@@ -269,6 +269,7 @@ body.user-sidebar-open { overflow: hidden; }
 /* ═══ Main layout ═══ */
 .user-main {
   flex: 1;
+  min-width: 0; /* lets wide tables scroll inside their own box on phones */
   margin-left: var(--user-sidebar-w);
   display: flex;
   flex-direction: column;
@@ -1053,6 +1054,9 @@ a.user-list-item {
 .user-pagination span.user-pagination-ellipsis {
   opacity: 0.45;
   cursor: default;
+}
+.user-pagination span.user-pagination-disabled {
+  cursor: not-allowed;
 }
 
 .user-detail-grid {

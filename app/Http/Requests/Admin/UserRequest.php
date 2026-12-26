@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Support\EmailAddress;
 use App\Models\City;
 use App\Models\Country;
 use App\Models\State;
@@ -22,13 +23,14 @@ class UserRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'status' => $this->input('status', 1),
+            'status' => $this->input('status'),
             'category_id' => $this->category_id ?: null,
             'sub_category_id' => array_values(array_unique(array_filter(
                 array_map(static fn ($id) => trim((string) $id), (array) $this->input('sub_category_id', [])),
                 static fn ($id) => $id !== ''
             ))),
             'email_verified' => $this->boolean('email_verified'),
+            'email' => strtolower(trim((string) $this->input('email', ''))),
             'fname' => trim((string) $this->input('fname', '')),
             'lname' => trim((string) $this->input('lname', '')),
             'phone' => preg_replace('/\D+/', '', (string) $this->input('phone', '')),
@@ -39,7 +41,6 @@ class UserRequest extends FormRequest
 
         if (! $this->isMethod('put') && ! $this->isMethod('patch')) {
             $this->merge([
-                'email' => strtolower(trim((string) $this->input('email', ''))),
                 'referral_code' => $this->filled('referral_code')
                     ? strtoupper(trim((string) $this->input('referral_code')))
                     : null,
@@ -53,8 +54,16 @@ class UserRequest extends FormRequest
 
         $rules = [
             'type' => ['required', Rule::in(['user', 'agent', 'admin'])],
-            'fname' => ['required', 'string', 'min:2', 'max:100', SafeText::personRule()],
-            'lname' => ['required', 'string', 'min:2', 'max:100', SafeText::personRule()],
+            'email' => [
+                'required',
+                // An unchanged old address must not block other edits.
+                ...($isUpdate && $this->input('email') === strtolower((string) $this->route('user')?->email)
+                    ? ['email', 'max:254']
+                    : EmailAddress::rules()),
+                Rule::unique('users', 'email')->ignore($this->route('user')),
+            ],
+            'fname' => ['required', 'string', 'min:2', 'max:'.SafeText::PERSON_NAME_MAX, SafeText::personRule()],
+            'lname' => ['required', 'string', 'min:2', 'max:'.SafeText::PERSON_NAME_MAX, SafeText::personRule()],
             'password' => $isUpdate ? PasswordRules::optional() : PasswordRules::requiredUnconfirmed(),
             'phone' => ['required', 'digits:10'],
             'country' => ['required', 'string', 'max:100', Rule::exists('countries', 'name')],
@@ -71,17 +80,11 @@ class UserRequest extends FormRequest
                 }),
             ],
             'profile' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'status' => ['required', Rule::in([0, 1, 2])],
+            'status' => ['nullable', Rule::in([0, 1, 2])],
             'email_verified' => ['nullable', 'boolean'],
         ];
 
         if (! $isUpdate) {
-            $rules['email'] = [
-                'required',
-                'email',
-                'max:191',
-                Rule::unique('users', 'email'),
-            ];
             $rules['referral_code'] = [
                 'nullable',
                 'string',
@@ -98,12 +101,14 @@ class UserRequest extends FormRequest
     {
         return [
             'type.required' => 'Please select a role.',
-            'status.required' => 'Please select a status.',
+            'status.in' => 'Please select a valid status.',
             'fname.required' => 'First name is required.',
             'fname.min' => 'First name must be at least 2 characters.',
+            'fname.max' => 'First name must not exceed '.SafeText::PERSON_NAME_MAX.' characters.',
             'fname.regex' => SafeText::personMessage('First name'),
             'lname.required' => 'Last name is required.',
             'lname.min' => 'Last name must be at least 2 characters.',
+            'lname.max' => 'Last name must not exceed '.SafeText::PERSON_NAME_MAX.' characters.',
             'lname.regex' => SafeText::personMessage('Last name'),
             'email.required' => 'Email is required.',
             'email.email' => 'Enter a valid email address.',
