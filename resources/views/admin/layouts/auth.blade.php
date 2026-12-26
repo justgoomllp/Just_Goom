@@ -28,7 +28,6 @@
             @yield('content')
         </div>
     </div>
-    <script src="{{ asset('assets/js/no-autofill.js') }}?v=1"></script>
     <script src="{{ asset('assets/js/admin-validate.js') }}?v=2"></script>
     <script>
         window.addEventListener('pageshow', function (event) {
