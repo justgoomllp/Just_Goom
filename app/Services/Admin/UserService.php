@@ -9,7 +9,6 @@ use App\Support\AdminDataTable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
@@ -102,10 +101,7 @@ class UserService
                     'subscription' => $planName
                         ? '<label class="badge '.$planClass.'">'.e($planName).'</label>'
                         : '-',
-                    'status' => AdminDataTable::userStatusChoices(route('admin.users.status', $user), $user->status, [
-                        'disabled' => Auth::id() === $user->id,
-                        'disabledTitle' => 'You cannot change your own status',
-                    ]),
+                    'status' => AdminDataTable::userStatusBadge($user->status),
                     'email_verified' => $user->hasVerifiedEmail()
                         ? '<label class="badge badge-success">Verified</label>'
                         : '<label class="badge badge-warning">Pending</label>',
@@ -239,17 +235,6 @@ class UserService
         }
 
         $user->update($data);
-
-        return $user;
-    }
-
-    public function updateStatus(User $user, int $status): User
-    {
-        $user->update(['status' => $status]);
-
-        if ($status !== User::STATUS_ACTIVE) {
-            $this->forceLogoutUser($user);
-        }
 
         return $user;
     }

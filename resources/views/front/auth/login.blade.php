@@ -30,6 +30,16 @@
           <h1>Login</h1>
           <p class="text-muted" style="margin:8px 0 0;font-size:14px;">Customers sign in with email. Agents can use email or Agent ID.</p>
         </div>
+        @auth
+        <div class="auth-alert-error" role="alert">
+          <p>You are already logged in as Admin <strong>{{ auth()->user()->fullName() ?: auth()->user()->email }}</strong> in this browser. Please log out of Admin first, then log in as Customer or Agent.</p>
+        </div>
+        <form class="auth-form auth-form-compact" method="POST" action="{{ route('front.logout') }}">
+          @csrf
+          <button type="submit" class="btn btn-primary btn-block btn-lg">Log out of Admin</button>
+        </form>
+        <p class="auth-switch"><a href="{{ route('admin.dashboard') }}">Back to Admin panel</a></p>
+        @else
         <form class="auth-form auth-form-compact" method="POST" action="{{ route('front.login.submit') }}">
           @csrf
           <div class="form-group" data-field="login">
@@ -66,6 +76,7 @@
             <button type="submit" class="btn btn-outline btn-block">Resend verification link</button>
           </form>
         </details>
+        @endauth
 
       </div>
     </div>

@@ -43,10 +43,7 @@ class CategoryService
                         'icon' => $category->icon,
                         'alt' => $category->name,
                     ])->render(),
-                    'status' => AdminDataTable::statusToggle(
-                        route('admin.categories.status', $category),
-                        (bool) $category->status
-                    ),
+                    'status' => AdminDataTable::statusBadge((bool) $category->status),
                     'action' => AdminDataTable::actions(
                         route('admin.categories.edit', $category),
                         route('admin.categories.destroy', $category),
@@ -80,13 +77,6 @@ class CategoryService
         }
 
         $category->update($data);
-
-        return $category;
-    }
-
-    public function updateStatus(Category $category, bool $status): Category
-    {
-        $category->update(['status' => $status]);
 
         return $category;
     }

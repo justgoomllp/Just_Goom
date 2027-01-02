@@ -7,7 +7,6 @@ use App\Http\Requests\Admin\CategoryRequest;
 use App\Models\Category;
 use App\Services\Admin\CategoryService;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class CategoryController extends Controller
 {
@@ -56,18 +55,6 @@ class CategoryController extends Controller
         return redirect()
             ->route('admin.categories.index')
             ->with('success', 'Category updated successfully.');
-    }
-
-    public function updateStatus(Request $request, Category $category)
-    {
-        $validated = $request->validate([
-            'status' => ['required', Rule::in([0, 1])],
-        ]);
-
-        $status = (int) $validated['status'] === 1;
-        $this->categoryService->updateStatus($category, $status);
-
-        return $this->adminResponse($request, 'Category status updated to '.($status ? 'Active' : 'Inactive').'.');
     }
 
     public function destroy(Request $request, Category $category)

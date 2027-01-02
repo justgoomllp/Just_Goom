@@ -19,14 +19,14 @@ class ReportCenterController extends Controller
     public function index(Request $request)
     {
         $period = (string) $request->input('period', 'today');
-        if (! in_array($period, ['today', 'yesterday', 'month', 'year'], true)) {
+        if (! in_array($period, ['today', 'yesterday', 'month', 'year', 'all'], true)) {
             $period = 'today';
         }
 
         $agentId = $request->filled('agent_id') ? (int) $request->input('agent_id') : null;
         $rows = $this->reportCenterService->rows($period, $agentId);
         $summary = $this->reportCenterService->summaryFromRows($rows);
-        $agentSummary = $this->reportCenterService->agentSummary($rows);
+        $agentSummary = $this->reportCenterService->agentSummary($rows, $agentId);
         [, , $periodLabel] = $this->reportCenterService->periodRange($period);
 
         return view('admin.report_center.index', [
@@ -119,14 +119,14 @@ class ReportCenterController extends Controller
     private function exportPayload(Request $request): array
     {
         $period = (string) $request->input('period', 'today');
-        if (! in_array($period, ['today', 'yesterday', 'month', 'year'], true)) {
+        if (! in_array($period, ['today', 'yesterday', 'month', 'year', 'all'], true)) {
             $period = 'today';
         }
 
         $agentId = $request->filled('agent_id') ? (int) $request->input('agent_id') : null;
         $rows = $this->reportCenterService->rows($period, $agentId);
         $summary = $this->reportCenterService->summaryFromRows($rows);
-        $agentSummary = $this->reportCenterService->agentSummary($rows);
+        $agentSummary = $this->reportCenterService->agentSummary($rows, $agentId);
         [, , $periodLabel] = $this->reportCenterService->periodRange($period);
 
         $agentLabel = 'All agents';

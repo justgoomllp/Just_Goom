@@ -2,13 +2,11 @@
 
 namespace App\Services\Admin;
 
-use App\Models\AgentAssignmentLog;
 use App\Models\User;
 use App\Services\Front\ProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 
 /**
  * Agent assignment report: filled vs pending profiles.
@@ -29,6 +27,11 @@ class ReportCenterService
         $today = Carbon::today();
 
         return match ($period) {
+            'all' => [
+                Carbon::create(2000)->startOfDay(),
+                $today->copy()->endOfDay(),
+                'All time',
+            ],
             'yesterday' => [
                 $today->copy()->subDay()->startOfDay(),
                 $today->copy()->subDay()->endOfDay(),
@@ -53,45 +56,22 @@ class ReportCenterService
     }
 
     /**
-     * Latest assignment per customer in the selected period.
+     * Customers with their current agent, by the date that agent was assigned. Customers who
+     * registered through an agent link before assignment dates were stored use their
+     * registration date.
      *
-     * @return Collection<int, AgentAssignmentLog>
-     */
-    public function assignments(string $period, ?int $agentId = null): Collection
-    {
-        [$from, $to] = $this->periodRange($period);
-
-        $latestIds = AgentAssignmentLog::query()
-            ->selectRaw('MAX(id) as id')
-            ->whereBetween('created_at', [$from, $to])
-            ->when($agentId, fn ($q) => $q->where('agent_id', $agentId))
-            ->groupBy('customer_id')
-            ->pluck('id');
-
-        if ($latestIds->isEmpty()) {
-            return collect();
-        }
-
-        return AgentAssignmentLog::query()
-            ->with(['customer', 'agent'])
-            ->whereIn('id', $latestIds)
-            ->orderByDesc('created_at')
-            ->get();
-    }
-
-    /**
      * @return list<array<string, mixed>>
      */
     public function rows(string $period, ?int $agentId = null): array
     {
-        $logs = $this->assignments($period, $agentId);
-        if ($logs->isEmpty()) {
-            return [];
-        }
+        [$from, $to] = $this->periodRange($period);
 
-        $customerIds = $logs->pluck('customer_id')->unique()->values()->all();
         $customers = User::query()
-            ->whereIn('id', $customerIds)
+            ->where('type', 'user')
+            ->whereHas('referredBy')
+            ->whereRaw('COALESCE(agent_assigned_at, created_at) BETWEEN ? AND ?', [$from, $to])
+            ->when($agentId, fn ($q) => $q->where('referred_by_id', $agentId))
+            ->with('referredBy')
             ->withCount([
                 'teams as teams_count',
                 'services as services_count' => fn ($q) => $q->where('type', 'service'),
@@ -102,16 +82,14 @@ class ReportCenterService
                 'articles as articles_count',
                 'offers as offers_count',
             ])
-            ->get()
-            ->keyBy('id');
+            ->orderByRaw('COALESCE(agent_assigned_at, created_at) DESC')
+            ->orderByDesc('id')
+            ->get();
 
         $rows = [];
-        foreach ($logs as $log) {
-            $customer = $customers->get($log->customer_id);
-            if (! $customer) {
-                continue;
-            }
-
+        foreach ($customers as $customer) {
+            $agent = $customer->referredBy;
+            $assignedAt = $customer->agent_assigned_at ?? $customer->created_at;
             $percent = (int) $this->profileService->completionFromLoadedCounts($customer)['percent'];
             $filled = $percent >= AssignUserService::ASSIGN_LOCK_PERCENT;
 
@@ -119,11 +97,11 @@ class ReportCenterService
                 'customer_id' => $customer->id,
                 'customer_name' => $customer->fullName(),
                 'customer_email' => $customer->email,
-                'agent_id' => (int) $log->agent_id,
-                'agent_name' => $log->agent?->fullName() ?: '—',
-                'agent_code' => $log->agent?->referral_code ?: '—',
-                'assigned_at' => optional($log->created_at)->format('d M Y H:i') ?: '—',
-                'assigned_at_raw' => $log->created_at,
+                'agent_id' => (int) $agent->id,
+                'agent_name' => $agent->fullName() ?: '—',
+                'agent_code' => $agent->referral_code ?: '—',
+                'assigned_at' => $assignedAt?->format('d M Y H:i') ?: '—',
+                'assigned_at_raw' => $assignedAt,
                 'profile_percent' => $percent,
                 'status' => $filled ? 'Filled' : 'Pending',
                 'is_filled' => $filled,
@@ -150,12 +128,28 @@ class ReportCenterService
     }
 
     /**
+     * Every active agent is listed, also with 0 customers in the period.
+     *
      * @param  list<array<string, mixed>>  $rows
      * @return list<array<string, mixed>>
      */
-    public function agentSummary(array $rows): array
+    public function agentSummary(array $rows, ?int $agentId = null): array
     {
         $grouped = [];
+        foreach ($this->agents() as $agent) {
+            if ($agentId && $agent['id'] !== $agentId) {
+                continue;
+            }
+            $grouped[(string) $agent['id']] = [
+                'agent_id' => $agent['id'],
+                'agent_name' => $agent['name'],
+                'agent_code' => $agent['referral_code'] ?: '—',
+                'total' => 0,
+                'filled' => 0,
+                'pending' => 0,
+            ];
+        }
+
         foreach ($rows as $row) {
             $key = (string) $row['agent_id'];
             if (! isset($grouped[$key])) {

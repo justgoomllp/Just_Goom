@@ -56,6 +56,7 @@
                                     <option value="yesterday" @selected($period === 'yesterday')>Yesterday</option>
                                     <option value="month" @selected($period === 'month')>This month</option>
                                     <option value="year" @selected($period === 'year')>This year</option>
+                                    <option value="all" @selected($period === 'all')>All time</option>
                                 </select>
                             </div>
                             <div class="col-md-3">
@@ -151,6 +152,7 @@
 @endpush
 
 @include('admin.partials.datatable-assets')
+@include('admin.partials.agent-search-filter', ['formId' => 'reportCenterPageFilters'])
 
 @push('scripts')
 <script>

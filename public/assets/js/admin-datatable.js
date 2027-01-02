@@ -32,6 +32,17 @@
         window.alert(message || 'Please try again.');
     }
 
+    // Readable text for a failed admin request (401/419 = signed out, 403 = no access).
+    window.adminAjaxMessage = function (status, serverMessage) {
+        if (status === 401 || status === 419) {
+            return 'Your admin session has ended. Please refresh the page and sign in again.';
+        }
+        if (status === 403 && serverMessage) {
+            return serverMessage;
+        }
+        return 'Could not load the data. Please refresh the page and try again.';
+    };
+
     function submitAjaxForm(form, onSuccess) {
         return fetch(form.action, {
             method: 'POST',
@@ -64,6 +75,16 @@
 
         var filterForm = options.filters ? document.querySelector(options.filters) : null;
         var searchTimer = null;
+
+        // Replaces the raw "DataTables warning ... tn/7" browser alert.
+        $.fn.dataTable.ext.errMode = 'none';
+        $table.on('error.dt', function (event, settings, techNote, message) {
+            var xhr = settings.jqXHR;
+            if (window.console) {
+                console.error(message);
+            }
+            showAjaxError(window.adminAjaxMessage(xhr ? xhr.status : 0, xhr && xhr.responseJSON ? xhr.responseJSON.message : ''));
+        });
 
         var table = $table.DataTable($.extend(true, {
             processing: true,
@@ -222,43 +243,6 @@
 
         return table;
     };
-
-    document.addEventListener('change', function (event) {
-        var input = event.target;
-        var isToggle = input.classList.contains('admin-status-toggle-input');
-        var isSelect = input.classList.contains('admin-status-select');
-        if (!isToggle && !isSelect) {
-            return;
-        }
-        if (input.disabled || !input.form) {
-            return;
-        }
-
-        var form = input.form;
-        var dt = closestDataTable(form);
-        if (!dt) {
-            form.submit();
-            return;
-        }
-
-        if (isSelect && String(input.value) === String(input.getAttribute('data-current'))) {
-            return;
-        }
-
-        var previousChecked = isToggle ? !input.checked : null;
-        var previousValue = isSelect ? input.getAttribute('data-current') : null;
-
-        submitAjaxForm(form, function () {
-            reloadTable(dt);
-        }).catch(function () {
-            if (isToggle) {
-                input.checked = previousChecked;
-            }
-            if (isSelect && previousValue !== null) {
-                input.value = previousValue;
-            }
-        });
-    });
 
     document.addEventListener('submit', function (event) {
         var form = event.target;

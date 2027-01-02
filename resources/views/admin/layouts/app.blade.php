@@ -43,7 +43,7 @@
     <script src="{{ asset('assets/js/template.js') }}"></script>
     <script src="{{ asset('assets/js/settings.js') }}"></script>
     <script src="{{ asset('assets/js/todolist.js') }}"></script>
-    <script src="{{ asset('assets/js/admin-ui.js') }}?v=3"></script>
+    <script src="{{ asset('assets/js/admin-ui.js') }}?v=4"></script>
     <script src="{{ asset('assets/js/no-autofill.js') }}?v=1"></script>
     <script src="{{ asset('assets/js/email-check.js') }}?v=1"></script>
     <script src="{{ asset('assets/js/admin-validate.js') }}?v=2"></script>

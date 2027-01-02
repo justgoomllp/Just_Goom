@@ -243,12 +243,7 @@
                                             @endif
                                         </td>
                                         <td>
-                                            @include('admin.partials.user-status-choices', [
-                                                'action' => route('admin.users.status', $user),
-                                                'status' => $user->status,
-                                                'disabled' => auth()->id() === $user->id,
-                                                'disabledTitle' => 'You cannot change your own status',
-                                            ])
+                                            {!! \App\Support\AdminDataTable::userStatusBadge($user->status) !!}
                                         </td>
                                         <td>{{ $user->created_at?->format('d M Y') }}</td>
                                     </tr>

@@ -49,10 +49,7 @@ class SubCategoryService
                         'icon' => $subCategory->icon,
                         'alt' => $subCategory->name,
                     ])->render(),
-                    'status' => AdminDataTable::statusToggle(
-                        route('admin.sub-categories.status', $subCategory),
-                        (bool) $subCategory->status
-                    ),
+                    'status' => AdminDataTable::statusBadge((bool) $subCategory->status),
                     'action' => AdminDataTable::actions(
                         route('admin.sub-categories.edit', $subCategory),
                         route('admin.sub-categories.destroy', $subCategory),
@@ -92,13 +89,6 @@ class SubCategoryService
         }
 
         $subCategory->update($data);
-
-        return $subCategory;
-    }
-
-    public function updateStatus(SubCategory $subCategory, bool $status): SubCategory
-    {
-        $subCategory->update(['status' => $status]);
 
         return $subCategory;
     }

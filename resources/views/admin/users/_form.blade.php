@@ -63,8 +63,11 @@
     <div class="col-md-4">
         <div class="form-group">
             <label for="status">Status</label>
-            <select name="status" id="status" class="form-control @error('status') is-invalid @enderror">
-                @php $selectedStatus = (string) old('status', $user->status ?? ''); @endphp
+            @php
+                $isOwnAccount = ! empty($user) && auth()->id() === $user->id;
+                $selectedStatus = (string) ($isOwnAccount ? $user->status : old('status', $user->status ?? ''));
+            @endphp
+            <select name="status" id="status" class="form-control @error('status') is-invalid @enderror" @disabled($isOwnAccount)>
                 @if (empty($user) || $user->status === null)
                     <option value="" {{ $selectedStatus === '' ? 'selected' : '' }}>None</option>
                 @endif
@@ -72,7 +75,9 @@
                 <option value="0" {{ $selectedStatus === '0' ? 'selected' : '' }}>Inactive</option>
                 <option value="2" {{ $selectedStatus === '2' ? 'selected' : '' }}>Blocked</option>
             </select>
-            @if (empty($user) || $user->status === null)
+            @if ($isOwnAccount)
+                <small class="form-text text-muted">You cannot change your own status.</small>
+            @elseif (empty($user) || $user->status === null)
                 <small class="form-text text-muted">None becomes Active after the email is verified.</small>
             @endif
             @error('status')

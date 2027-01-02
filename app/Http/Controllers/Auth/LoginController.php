@@ -17,8 +17,7 @@ class LoginController extends Controller
                 return redirect()->route('admin.dashboard');
             }
 
-            Auth::logout();
-            return redirect()->route('login')->withErrors(['email' => 'Unauthorized access. You do not have permission to view this page.']);
+            // A customer or agent is signed in: the page asks to log out of that account first.
         }
 
         return response()
@@ -29,6 +28,10 @@ class LoginController extends Controller
 
     public function login(LoginRequest $request)
     {
+        if (Auth::check() && ! Auth::user()->isAdmin()) {
+            return redirect()->route('login');
+        }
+
         $credentials = $request->validated();
         $limiter = new LoginRateLimiter($request, $credentials['email'], 'email', 'admin');
         $limiter->ensureIsNotRateLimited();

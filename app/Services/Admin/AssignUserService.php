@@ -116,12 +116,7 @@ class AssignUserService
                     'category' => e($customer->category->name ?? '-'),
                     'profile' => $profileHtml,
                     'assigned_agent' => $assignedAgent,
-                    'status' => match ($customer->status) {
-                        null => '<label class="badge badge-secondary">None</label>',
-                        User::STATUS_ACTIVE => '<label class="badge badge-success">Active</label>',
-                        User::STATUS_BLOCKED => '<label class="badge badge-danger">Blocked</label>',
-                        default => '<label class="badge badge-secondary">Inactive</label>',
-                    },
+                    'status' => AdminDataTable::userStatusBadge($customer->status),
                     'action' => $action,
                 ];
             },

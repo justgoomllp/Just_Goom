@@ -80,7 +80,8 @@ class UserRequest extends FormRequest
                 }),
             ],
             'profile' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'status' => ['nullable', Rule::in([0, 1, 2])],
+            // Admins cannot change their own status, so they cannot lock themselves out.
+            'status' => ['nullable', Rule::in($this->isOwnAccount() ? [$this->user()->status] : [0, 1, 2])],
             'email_verified' => ['nullable', 'boolean'],
         ];
 
@@ -97,11 +98,20 @@ class UserRequest extends FormRequest
         return $rules;
     }
 
+    private function isOwnAccount(): bool
+    {
+        $target = $this->route('user');
+
+        return $target instanceof User && $target->is($this->user());
+    }
+
     public function messages(): array
     {
         return [
             'type.required' => 'Please select a role.',
-            'status.in' => 'Please select a valid status.',
+            'status.in' => $this->isOwnAccount()
+                ? 'You cannot change your own status.'
+                : 'Please select a valid status.',
             'fname.required' => 'First name is required.',
             'fname.min' => 'First name must be at least 2 characters.',
             'fname.max' => 'First name must not exceed '.SafeText::PERSON_NAME_MAX.' characters.',

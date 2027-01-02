@@ -24,6 +24,12 @@ class LoginController extends Controller
 
     public function login(Request $request)
     {
+        // One browser holds one login. An admin login is never replaced by a customer or
+        // agent login; the login page asks to log out of admin first.
+        if (Auth::check()) {
+            return redirect()->route('front.login');
+        }
+
         $credentials = $request->validate([
             'login' => ['required', 'string', 'max:254'],
             'password' => ['required', 'string'],
@@ -136,6 +142,7 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('front.login');
+        // The admin login page sends people here to log out first, then back.
+        return redirect()->route($request->input('next') === 'admin' ? 'login' : 'front.login');
     }
 }

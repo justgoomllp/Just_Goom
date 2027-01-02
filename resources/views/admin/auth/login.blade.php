@@ -7,6 +7,18 @@
         <div class="brand-logo d-lg-none">JUST GOOM</div>
         <h4>Welcome Back !</h4>
         <h6 class="fw-light">Sign in to continue to Just Goom.</h6>
+        @auth
+        <div class="alert alert-danger mt-3" role="alert">
+            You are already logged in as {{ auth()->user()->isAgent() ? 'Agent' : 'User' }} <strong>{{ auth()->user()->fullName() ?: auth()->user()->email }}</strong> in this browser. Please log out of that account first, then sign in as Admin.
+        </div>
+        <form method="POST" action="{{ route('front.logout') }}">
+            @csrf
+            <input type="hidden" name="next" value="admin">
+            <div class="mt-3 d-grid gap-2">
+                <button type="submit" class="btn btn-block btn-primary btn-lg fw-medium auth-form-btn">Log out and continue</button>
+            </div>
+        </form>
+        @else
         <form class="pt-2 js-admin-validate" method="POST" action="{{ route('login.submit') }}" novalidate>
             @csrf
             <div class="form-group">
@@ -35,5 +47,6 @@
                 </div>
             </div>
         </form>
+        @endauth
     </div>
 @endsection

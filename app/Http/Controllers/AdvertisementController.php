@@ -13,7 +13,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 
 class AdvertisementController extends Controller
 {
@@ -65,11 +64,7 @@ class AdvertisementController extends Controller
                     'position' => e(ucfirst((string) $ad->position)),
                     'priority' => e((string) $ad->priority),
                     'period' => e($start.' - '.$end),
-                    'status' => AdminDataTable::statusToggle(
-                        route('admin.advertisements.status', $ad),
-                        (bool) $ad->is_active,
-                        ['name' => 'is_active']
-                    ),
+                    'status' => AdminDataTable::statusBadge((bool) $ad->is_active),
                     'action' => AdminDataTable::actions(
                         route('admin.advertisements.edit', $ad),
                         route('admin.advertisements.destroy', $ad),
@@ -125,18 +120,6 @@ class AdvertisementController extends Controller
 
         return redirect()->route('admin.advertisements.index')
             ->with('success', 'Advertisement updated successfully.');
-    }
-
-    public function updateStatus(Request $request, Advertisement $advertisement)
-    {
-        $validated = $request->validate([
-            'is_active' => ['required', Rule::in([0, 1])],
-        ]);
-
-        $isActive = (int) $validated['is_active'] === 1;
-        $advertisement->update(['is_active' => $isActive]);
-
-        return $this->adminResponse($request, 'Advertisement status updated to '.($isActive ? 'Active' : 'Inactive').'.');
     }
 
     public function destroy(Request $request, Advertisement $advertisement)

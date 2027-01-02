@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -100,20 +101,21 @@ class AdminDataTable
         ]);
     }
 
-    public static function userStatusChoices(string $action, ?int $status, array $extra = []): string
+    public static function userStatusBadge(?int $status): string
     {
-        return view('admin.partials.user-status-choices', array_merge([
-            'action' => $action,
-            'status' => $status,
-        ], $extra))->render();
+        return match ($status) {
+            null => '<label class="badge badge-secondary">None</label>',
+            User::STATUS_ACTIVE => '<label class="badge badge-success">Active</label>',
+            User::STATUS_BLOCKED => '<label class="badge badge-danger">Blocked</label>',
+            default => '<label class="badge badge-secondary">Inactive</label>',
+        };
     }
 
-    public static function statusToggle(string $action, bool $active, array $extra = []): string
+    public static function statusBadge(bool $active): string
     {
-        return view('admin.partials.status-toggle', array_merge([
-            'action' => $action,
-            'active' => $active,
-        ], $extra))->render();
+        return $active
+            ? '<label class="badge badge-success">Active</label>'
+            : '<label class="badge badge-secondary">Inactive</label>';
     }
 
     public static function actions(string $editUrl, string $deleteUrl, string $confirmTitle, string $confirmText): string

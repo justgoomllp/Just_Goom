@@ -19,7 +19,9 @@ class EnsureAdmin
 
         if (! $user || ! $user->isAdmin()) {
             if ($request->expectsJson()) {
-                abort(403, 'Unauthorized.');
+                abort(403, $user
+                    ? 'You are no longer signed in as admin because another account signed in on this browser. Please log out of that account and sign in as admin again.'
+                    : 'Unauthorized.');
             }
 
             if ($user) {
